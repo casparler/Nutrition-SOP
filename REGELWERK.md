@@ -1,6 +1,6 @@
 # NeoNutri — Regelwerk (Manuskript)
 
-Stand: 18.11.2026, Version v3.6.29, 357 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
+Stand: 17.12.2026, Version v3.6.30, 361 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
 
 Dieses Dokument beschreibt **jede Regel, nach der der Rechner arbeitet**: Wert, Herkunft,
 Entscheidungsdatum, Stelle im Code und Absicherung durch Tests. Es dient dazu, Regeln später
@@ -143,6 +143,7 @@ darüber nur in Studien (ESPGHAN 2018).
 | 8.3 | **GIR unter 3 bei laufendem PN-Volumen → CRITICAL**, gilt auch für GIR = 0. Bewertet wird die Gesamt-Glukose inklusive enteraler Kohlenhydrate | Entscheidung 02.10.2026 | `calculate` Step 12 | S2, S3, T1 |
 | 8.4 | Peripherer Zugang: Glukosekonzentration > 12,5 % → CRITICAL; Osmolarität > 900 mOsm/l → CRITICAL | Haus | `calculate` | – |
 | 8.5 | Plausibilitäts-Flag bei GIR < 1 oder > 18 | Technisch | `calculate` | – |
+| 8.6 | **Glukose wird in g/kg/d eingegeben und angezeigt** (1 mg/kg/min = 1,44 g/kg/d). Eingabefeld „Glukose i. v. (g/kg/d)“ mit Umrechnung in die GIR darunter; Meldungen und Doku-Text nennen g/kg/d, die GIR in Klammern. Die Grenzen bleiben unverändert: 3 mg/kg/min = 4,3 g/kg/d, 12 mg/kg/min = 17,3 g/kg/d. Ein früher gespeicherter GIR-Wert wird beim Laden umgerechnet. Die Ergebnistabelle trennt „Nur über die Infusion (i. v.)“ (Glukose i. v., Glukose-Konzentration im PN-Beutel, Aminosäuren i. v., Lipide i. v.) und „Gesamt (i. v. + enteral)“ (Glukose gesamt, Eiweiß gesamt, Fett gesamt) | Wunsch des Neonatologen 17.12.2026 (GIR der Infusion war zweimal als Gesamt-Glukose gelesen worden) | `index.html`, `calculate` | AZ1–AZ4 |
 
 ## 8a. Hauslösungen (v3.6.23)
 
@@ -457,3 +458,4 @@ Zusammenfassungen und Auszügen und sollten einmal gegen die Originale geprüft 
 | 18.11.2026 | Energiedefizit-Index aus der Oberfläche entfernt (14.12), Version 3.6.27. Tests M4, M5, P4 mit Begründung angepasst, neu AX1 |
 | 18.11.2026 | Bereich „Anthropometrie & Labor“ entfernt (13.11), Natrium-Trend-Hinweis entfällt (9.3, 15.2), Triglyzerid-Hinweis ohne Feldbezug (10.6), im Verlauf nur noch Gewichte. Version 3.6.28, Tests AY1–AY3 |
 | 18.11.2026 | Triglyzerid-Kontrollhinweis gestrichen (10.6). Version 3.6.29. Tests AI1, AI3, AT15, AY3 mit Begründung angepasst |
+| 17.12.2026 | Glukose in g/kg/d statt mg/kg/min (Eingabe, Anzeige, Meldungen, Doku); Ergebnistabelle getrennt nach i. v. und gesamt (Regel 8.6). Version 3.6.30. Tests AZ1–AZ4; S4, T2, AT5 und die Oberflächentests mit dem Feld „input-gir“ auf g/kg/d umgestellt |

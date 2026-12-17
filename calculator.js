@@ -24,7 +24,7 @@ class NutritionCalculator {
         // „undefined“ in der Zubereitung, neue Eingabefelder ohne Wirkung).
         // Bei JEDER Änderung an calculator.js oder index.html hochzählen — an drei
         // Stellen: hier, `EXPECTED_CALC_VERSION` und die ?v= der Skript-Tags in index.html.
-        this.VERSION = '3.6.29';
+        this.VERSION = '3.6.30';
         this.LIMITS = {
             // TFI: Gestufte Grenzen (v3.1).
             //   hint  180 → gelber Hinweis (hohe Zufuhr, Bilanz beachten)
@@ -134,6 +134,12 @@ class NutritionCalculator {
     /** Decimal-first rounding — .toFixed() only at UI layer */
     _d(v) {
         return new Decimal(v || 0);
+    }
+
+    // v3.6.30: Glukose wird in der Oberfläche und in Meldungen in g/kg/d angegeben (1 mg/kg/min = 1,44 g/kg/d);
+    // intern und für die Grenzwerte bleibt die GIR in mg/kg/min.
+    _gKgD(mgKgMin, decimals = 1) {
+        return this._round(Number(mgKgMin) * 1.44, decimals);
     }
 
     _round(num, decimals = 2) {
@@ -731,7 +737,7 @@ class NutritionCalculator {
         if (r.pnDaily > 0) {
             const pnHatInhalt = Number(r.effectiveAS_GKg) > 0 || Number(r.glucoseConc) > 0;
             if (pnHatInhalt) {
-                lines.push(`- PN ${num(r.pnDaily, 0)} ml/d (${sol}, ${access}) → GIR ${num(r.effectiveGIR)} mg/kg/min, AS ${num(r.effectiveAS_GKg, 2)} g/kg/d`);
+                lines.push(`- PN ${num(r.pnDaily, 0)} ml/d (${sol}, ${access}) → Glukose i. v. ${num(r.glucoseIvGKg)} g/kg/d (GIR ${num(r.effectiveGIR)} mg/kg/min), AS ${num(r.effectiveAS_GKg, 2)} g/kg/d`);
             } else {
                 lines.push(`- Infusion ${num(r.pnDaily, 0)} ml/d ohne eingetragenen Inhalt (keine Glukose, keine Aminosäuren)`);
             }
@@ -999,7 +1005,7 @@ class NutritionCalculator {
         });
         validate(input.gir, 'gir', {
             min: 0, max: 25,
-            maxMsg: `GIR ${input.gir} mg/kg/min überschreitet realistisches Maximum (25).`
+            maxMsg: `Glukose ${this._gKgD(input.gir)} g/kg/d (GIR ${input.gir} mg/kg/min) überschreitet das realistische Maximum (36 g/kg/d = 25 mg/kg/min) — Tippfehler?`
         });
 
         // Makronährstoffe — Hard-Limit deutlich über klinischem Max für Fat-Finger-Schutz
@@ -1666,6 +1672,9 @@ class NutritionCalculator {
             secondaryDaily: secondaryDaily.toNumber(),
             glucoseConc: glucoseConc.toNumber(),
             effectiveGIR: totalGIR.toDecimalPlaces(1).toNumber(),
+            // v3.6.30: Glukose in g/kg/d — i. v. (PN + Sekundärinfusion) und gesamt (i. v. + enterale Kohlenhydrate)
+            glucoseIvGKg: totalGlucoseGKg.toDecimalPlaces(1).toNumber(),
+            glucoseTotalGKg: totalGlucoseIntakeGKg.toDecimalPlaces(1).toNumber(),
             osmolarity: osmolarity.toNumber(),
             osmolarityBreakdown: osmolarityBreakdown,
             caPRatio: caPRatio.toNumber(),
@@ -1790,7 +1799,7 @@ class NutritionCalculator {
             warnings.push(`CRITICAL: Osmolarität ${n.osmolarity} mOsm/l > 900 mOsm/l bei peripherem Zugang!${pnVolumenUrsache}`);
         }
         if (n.effectiveGIR > this.LIMITS.GIR.max) {
-            warnings.push(`CRITICAL: GIR ${n.effectiveGIR} mg/kg/min überschreitet Maximum (${this.LIMITS.GIR.max}).`);
+            warnings.push(`CRITICAL: Glukose i. v. ${n.glucoseIvGKg} g/kg/d (GIR ${n.effectiveGIR} mg/kg/min) überschreitet Maximum (${this._gKgD(this.LIMITS.GIR.max)} g/kg/d = ${this.LIMITS.GIR.max} mg/kg/min).`);
         }
         if (n.proteinTotalGKg > this.LIMITS.PROTEIN.max) {
             warnings.push(`CRITICAL: Protein gesamt ${n.proteinTotalGKg} g/kg/d überschreitet Maximum (${this.LIMITS.PROTEIN.max}).`);
@@ -1869,9 +1878,9 @@ class NutritionCalculator {
         if (hasPNVolume && giRGesamt < this.LIMITS.GIR.min) {
             // v3.5 (Entscheidung Neonatologe 02.10.2026): Hypoglykämie-Risiko ist CRITICAL.
             if (n.effectiveGIR <= 0 && giRGesamt <= 0) {
-                warnings.push(`CRITICAL: Keine Glukosezufuhr bei laufendem PN-Volumen (${n.pnDaily} ml/d) – GIR 0 mg/kg/min, Hypoglykämie-Risiko! Glukose-Eingabe prüfen.`);
+                warnings.push(`CRITICAL: Keine Glukosezufuhr bei laufendem PN-Volumen (${n.pnDaily} ml/d) – Glukose 0 g/kg/d, Hypoglykämie-Risiko! Glukose-Eingabe prüfen.`);
             } else {
-                warnings.push(`CRITICAL: GIR ${giRGesamt} mg/kg/min unter Minimum (${this.LIMITS.GIR.min}) – Hypoglykämie-Risiko!`);
+                warnings.push(`CRITICAL: Glukose gesamt ${n.glucoseTotalGKg} g/kg/d (GIR ${giRGesamt} mg/kg/min) unter Minimum (${this._gKgD(this.LIMITS.GIR.min)} g/kg/d = ${this.LIMITS.GIR.min} mg/kg/min) – Hypoglykämie-Risiko!`);
             }
         }
 
@@ -2178,7 +2187,7 @@ class NutritionCalculator {
             plausibilityFlags.push(`TFI ${tfi.toNumber()} ml/kg/d`);
         }
         if (n.effectiveGIR > 0 && (n.effectiveGIR < 1 || n.effectiveGIR > 18)) {
-            plausibilityFlags.push(`GIR ${n.effectiveGIR} mg/kg/min`);
+            plausibilityFlags.push(`Glukose i. v. ${n.glucoseIvGKg} g/kg/d (GIR ${n.effectiveGIR} mg/kg/min)`);
         }
         if (n.proteinTotalGKg > 6) {
             plausibilityFlags.push(`Protein ${n.proteinTotalGKg} g/kg/d`);
@@ -2327,6 +2336,8 @@ class NutritionCalculator {
                 enteralDaily: n.enteralDaily,
                 glucoseConc: n.glucoseConc,
                 effectiveGIR: n.effectiveGIR,
+                glucoseIvGKg: n.glucoseIvGKg,
+                glucoseTotalGKg: n.glucoseTotalGKg,
                 osmolarity: n.osmolarity,
                 osmolarityBreakdown: n.osmolarityBreakdown,
                 caPRatio: n.caPRatio,
