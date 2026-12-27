@@ -349,12 +349,12 @@
                             <div id="infusion-sum-block">
                                 <label class="block text-sm font-medium text-gray-700">Infusion gesamt <select id="input-tfi-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit Infusion gesamt"><option value="kgd" selected>ml/kg/d</option><option value="d">ml/Tag</option><option value="h">ml/h</option></select></label>
                                 <input type="number" id="input-tfi" step="any" min="0" value="" placeholder="z. B. 80" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
-                                <p class="text-[10px] text-gray-500 mt-1">Alle Infusionen zusammen (PN, Lipide, Spül- und Sekundärlösung). Die enterale Nahrung kommt dazu.</p>
+                                <p class="text-[10px] text-gray-500 mt-1">Alle Infusionen zusammen (PN, Lipide, Spül- und Sekundärlösung). Die enterale Nahrung kommt dazu. ml/h gilt hier für 24 h; da die Lipide nur 16 h laufen, bei Pumpenraten besser „Laufraten einzeln“ wählen.</p>
                             </div>
                             <div id="infusion-rates-block" class="hidden space-y-1">
                                 <label class="block text-sm font-medium text-gray-700">PN-Lösung (Laufrate) <select id="input-pn-rate-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit PN-Lösung"><option value="h" selected>ml/h</option><option value="d">ml/Tag</option><option value="kgd">ml/kg/d</option></select></label>
                                 <input type="number" id="input-pn-rate" step="any" min="0" value="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
-                                <p class="text-[10px] text-gray-500">Dazu zählen die Lipide (aus der Dosis in g/kg/d), die Spülflüssigkeit und die Sekundärinfusion mit den dort eingetragenen Raten. Die enterale Nahrung kommt ebenfalls dazu.</p>
+                                <p class="text-[10px] text-gray-500">Dazu zählen die Lipide (Tagesmenge, Laufzeit 16 h), die Spülflüssigkeit und die Sekundärinfusion mit den dort eingetragenen Raten. Die enterale Nahrung kommt ebenfalls dazu.</p>
                                 <p id="infusion-rates-converted" class="text-[10px] text-gray-500"></p>
                             </div>
                             <div id="tfi-total-box" class="mt-2 flex items-center justify-between bg-blue-50 border border-blue-200 rounded-md px-3 py-2" aria-live="polite">
@@ -603,13 +603,14 @@
                             </div>
                         </div>
 
-                        <p id="no-pn-note" class="hidden text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-md p-2">Keine parenterale Ernährung: GIR, Aminosäuren, Calcium, Phosphat, Natrium und Kalium stehen auf 0. Lipide bleiben unabhängig einstellbar. Bei anderer Auswahl kehren die bisherigen Werte zurück.</p>
+                        <p id="no-pn-note" class="hidden text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-md p-2">Keine parenterale Ernährung: Glukose, Aminosäuren, Calcium, Phosphat, Natrium und Kalium stehen auf 0. Lipide bleiben unabhängig einstellbar. Bei anderer Auswahl kehren die bisherigen Werte zurück.</p>
 
                         <!-- Manual PN inputs (hidden when solution selected) -->
                         <div id="manual-pn-inputs">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">GIR <span class="text-gray-400 font-normal">(mg/kg/min)</span></label>
-                                <input type="number" id="input-gir" step="0.1" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                                <label class="block text-sm font-medium text-gray-700">Glukose i. v. <span class="text-gray-400 font-normal">(g/kg/d)</span></label>
+                                <input type="number" id="input-glucose" step="0.1" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                                <p id="glucose-converted" class="text-[11px] text-gray-500 mt-0.5"></p>
                             </div>
                             <div class="grid grid-cols-2 gap-4 mt-4">
                                 <div>
@@ -642,7 +643,7 @@
                         <!-- Always visible: Lipids & Access -->
                         <div class="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">Lipide <select id="input-lipids-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit Lipide"><option value="gkg" selected>g/kg/d</option><option value="mlh">ml/h</option></select></label>
+                                <label class="block text-sm font-medium text-gray-700">Lipide <select id="input-lipids-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit Lipide"><option value="gkg" selected>g/kg/d</option><option value="mlh">ml/h (über 16 h)</option></select></label>
                                 <input type="number" id="input-lipids" step="any" min="0" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
                                 <p id="lipids-converted" class="text-[10px] text-gray-500 mt-1"></p>
                             </div>
@@ -808,47 +809,53 @@
                                 <tr class="bg-blue-50/10 text-xs">
                                     <td class="p-3 pl-6 text-blue-600">↳ Lipid-Volumen</td>
                                     <td id="res-lipid-vol" class="p-3 text-right font-bold text-blue-600">-</td>
-                                    <td class="p-3 text-right text-gray-400">ml</td>
+                                    <td id="res-lipid-rate" class="p-3 text-right text-gray-400">-</td>
                                 </tr>
                                 <tr>
                                     <td class="p-3 font-medium text-green-800">Enterales Volumen</td>
                                     <td id="res-enteral-daily" class="p-3 text-right">-</td>
                                     <td id="res-enteral-rate" class="p-3 text-right">-</td>
                                 </tr>
-                                <tr class="bg-gray-50"><td colspan="3" class="p-2 text-xs font-bold text-gray-400 uppercase tracking-wider">Nährstoff-Details</td></tr>
+                                <!-- v3.6.30: klar getrennt in „nur über die Infusion“ und „gesamt“; Glukose in g/kg/d -->
+                                <tr class="bg-gray-50"><td colspan="3" class="p-2 text-xs font-bold text-gray-400 uppercase tracking-wider">Nur über die Infusion (i. v.)</td></tr>
                                 <tr>
-                                    <td class="p-3">Glukose-Konz. (PN) <span id="tip-glucose" class="text-gray-400 cursor-help ml-1">ⓘ</span></td>
+                                    <td class="p-3">Glukose i. v. <span class="text-xs text-gray-400">(PN + Sekundärinfusion)</span></td>
+                                    <td id="res-glucose-iv" class="p-3 text-right font-bold text-blue-700">-</td>
+                                    <td class="p-3 text-right text-gray-400 text-sm">g/kg/d <span id="res-gir" class="block text-[11px]">–</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3">Glukose-Konzentration im PN-Beutel <span id="tip-glucose" class="text-gray-400 cursor-help ml-1">ⓘ</span></td>
                                     <td id="res-glucose-conc" class="p-3 text-right font-bold text-blue-700">-</td>
                                     <td class="p-3 text-right text-gray-400 text-sm">%</td>
                                 </tr>
                                 <tr>
-                                    <td class="p-3">GIR (effektiv)</td>
-                                    <td id="res-gir" class="p-3 text-right font-bold text-blue-700">-</td>
-                                    <td class="p-3 text-right text-gray-400 text-sm">mg/kg/min</td>
+                                    <td class="p-3">Aminosäuren i. v.</td>
+                                    <td id="res-as-iv" class="p-3 text-right font-bold text-blue-800">-</td>
+                                    <td class="p-3 text-right text-gray-400 text-sm">g/kg/d</td>
                                 </tr>
                                 <tr>
-                                    <td class="p-3">Aminosäuren Gesamt <span id="tip-protein" class="text-gray-400 cursor-help ml-1">ⓘ</span></td>
+                                    <td class="p-3">Lipide i. v. <span id="tip-lipids" class="text-gray-400 cursor-help ml-1">ⓘ</span></td>
+                                    <td id="res-lipids-g" class="p-3 text-right font-bold text-blue-800">-</td>
+                                    <td class="p-3 text-right text-gray-400 text-sm">g/kg/d</td>
+                                </tr>
+                                <tr class="bg-gray-50"><td colspan="3" class="p-2 text-xs font-bold text-gray-400 uppercase tracking-wider">Gesamt (i. v. + enteral)</td></tr>
+                                <tr>
+                                    <td class="p-3">Glukose gesamt <span class="text-xs text-gray-400">(inkl. Kohlenhydrate der Nahrung)</span></td>
+                                    <td id="res-glucose-total" class="p-3 text-right font-bold text-teal-700">-</td>
+                                    <td class="p-3 text-right text-gray-400 text-sm">g/kg/d <span id="res-total-gir" class="block text-[11px]">–</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3">Eiweiß gesamt <span id="tip-protein" class="text-gray-400 cursor-help ml-1">ⓘ</span></td>
                                     <td id="res-protein-total-gkg" class="p-3 text-right font-bold text-blue-800">-</td>
                                     <td class="p-3 text-right text-gray-400 text-sm">g/kg/d</td>
                                 </tr>
                                 <tr>
-                                    <td class="p-3">Lipide i.v. <span id="tip-lipids" class="text-gray-400 cursor-help ml-1">ⓘ</span></td>
-                                    <td id="res-lipids-g" class="p-3 text-right font-bold text-blue-800">-</td>
-                                    <td class="p-3 text-right text-gray-400 text-sm">g/kg/d</td>
-                                </tr>
-                                <tr class="bg-gray-50"><td colspan="3" class="p-2 text-xs font-bold text-gray-400 uppercase tracking-wider">Gesamtzufuhr (PN + Enteral)</td></tr>
-                                <tr>
-                                    <td class="p-3 pl-6">Total GIR (Glucose)</td>
-                                    <td id="res-total-gir" class="p-3 text-right font-bold text-teal-700">-</td>
-                                    <td class="p-3 text-right text-gray-400 text-sm">mg/kg/min</td>
-                                </tr>
-                                <tr>
-                                    <td class="p-3 pl-6">Total Lipide (PN+Enteral)</td>
+                                    <td class="p-3">Fett gesamt</td>
                                     <td id="res-total-lipids" class="p-3 text-right font-bold text-teal-700">-</td>
                                     <td class="p-3 text-right text-gray-400 text-sm">g/kg/d</td>
                                 </tr>
                                 <tr>
-                                    <td class="p-3 pl-6">P:AA Ratio (Phosphat/Protein)</td>
+                                    <td class="p-3">P:AA (Phosphat/Eiweiß)</td>
                                     <td id="res-paa-ratio" class="p-3 text-right font-bold text-teal-700">-</td>
                                     <td class="p-3 text-right text-gray-400 text-sm">mmol/g</td>
                                 </tr>
@@ -1036,9 +1043,9 @@
 
     <!-- App Logic -->
     <!-- ?v= umgeht den Browser-Cache; muss zu EXPECTED_CALC_VERSION und calculator.VERSION passen (Test W1) -->
-    <script src="products.js?v=3.6.29"></script>
-    <script src="fenton_data.js?v=3.6.29"></script>
-    <script src="calculator.js?v=3.6.29"></script>
+    <script src="products.js?v=3.6.31"></script>
+    <script src="fenton_data.js?v=3.6.31"></script>
+    <script src="calculator.js?v=3.6.31"></script>
     <script>
         function toggleAccordionSection(id) {
             const el = document.getElementById(id);
@@ -1087,7 +1094,7 @@
             const calculator = new NutritionCalculator();
             // Muss mit calculator.VERSION übereinstimmen. Sonst läuft die Oberfläche mit einem
             // veralteten Rechenkern und zeigt falsche oder leere Werte (v3.5.1).
-            const EXPECTED_CALC_VERSION = '3.6.29';
+            const EXPECTED_CALC_VERSION = '3.6.31';
             { const v = document.getElementById('app-version'); if (v) v.textContent = 'v' + (calculator.VERSION || '?'); }
 
             // Tippy tooltips
@@ -1126,8 +1133,8 @@
                     `Voraussetzung für eine Wachstumsrate ≥ 15 g/kg/d.<br>` +
                     `Unterhalb Phase A 45–60, Tag 2 60–80, Tag 3 80–100.</span>`);
                 set('tip-glucose',
-                    '<strong>Glukose-Konz. (PN)</strong><br>' +
-                    '<span style="font-size:11px">Aus Gesamt-Glukose ÷ PN-Volumen.<br>' +
+                    '<strong>Glukose-Konzentration im PN-Beutel</strong><br>' +
+                    '<span style="font-size:11px">Glukose der PN-Lösung ÷ PN-Volumen (ohne Sekundärinfusion).<br>' +
                     '<strong>Peripher: max. 12,5%</strong> (höher → Phlebitis-Risiko, hyperosmolar).<br>' +
                     'Zentral: bis 25% (theoretisch), in Praxis 15–18%.</span>');
                 // C1: Osmolarität-Tooltip mit deskriptivem Breakdown (Glukose/AS/Na/K)
@@ -1328,7 +1335,8 @@
                 const fat = (prod && prod.fatPer100ml) || 20;
                 if (!el || el.value === '') return { unit, raw: '', gkg: 0, mlkg: 0, fat };
                 if (unit === 'mlh') {
-                    const mlkg = calculator.volumeToMlKg(el.value, 'h', ctx);
+                    // v3.6.31: Lipide laufen über 16 h, die Rate wird deshalb mit 16 (nicht 24) auf den Tag gerechnet
+                    const mlkg = calculator.volumeToMlKg(Number(el.value) * calculator.LIPID_INFUSION_HOURS, 'd', ctx);
                     const ml = mlkg === null ? 0 : mlkg;
                     return { unit, raw: el.value, gkg: Math.round(ml * fat / 100 * 1000) / 1000, mlkg: ml, fat };
                 }
@@ -1432,7 +1440,7 @@
                 'input-enteral', 'input-enteral-product', 'input-fm85', 'input-meal-frequency',
                 'input-liquigen', 'input-aptamil-protein', 'input-protein-add', 'input-protein-add-unit',
                 'input-feeding-paused', 'input-feeding-pause-reason',
-                'input-carrier', 'input-urea', 'input-gir',
+                'input-carrier', 'input-urea', 'input-glucose',
                 'input-protein', 'input-lipids', 'input-lipid-infusion',
                 'input-calcium', 'input-phosphate',
                 'input-sodium', 'input-potassium', 'input-access',
@@ -1456,6 +1464,17 @@
             try {
                 if (localStorage.getItem('neo-tfi-semantics') !== 'infusion') {
                     tfiAlteBedeutung = localStorage.getItem('input-tfi') !== null;
+                }
+            } catch (e) { /* ohne Speicher: nichts zu migrieren */ }
+            // v3.6.30: Das Feld „GIR (mg/kg/min)“ heißt jetzt „Glukose i. v. (g/kg/d)“. Ein früher gespeicherter Wert wird umgerechnet.
+            try {
+                const alteGir = localStorage.getItem('input-gir');
+                if (alteGir !== null) {
+                    const v = parseFloat(alteGir);
+                    if (isFinite(v) && localStorage.getItem('input-glucose') === null) {
+                        localStorage.setItem('input-glucose', String(Math.round(v * 1.44 * 10) / 10));
+                    }
+                    localStorage.removeItem('input-gir');
                 }
             } catch (e) { /* ohne Speicher: nichts zu migrieren */ }
             inputs.forEach(id => {
@@ -1593,7 +1612,7 @@
 
             // „Keine parenterale Ernährung“: PN-Felder werden auf 0 gesetzt und gesperrt, die bisherigen
             // Werte bleiben erhalten (localStorage wird nicht überschrieben) und kehren bei anderer Auswahl zurück.
-            const NO_PN_FIELDS = ['input-gir', 'input-protein', 'input-calcium', 'input-phosphate',
+            const NO_PN_FIELDS = ['input-glucose', 'input-protein', 'input-calcium', 'input-phosphate',
                                   'input-sodium', 'input-potassium'];
             let noPnSaved = null;
             function applyNoPN(active) {
@@ -1871,7 +1890,13 @@
                     feedingPauseReason: (document.getElementById('input-feeding-pause-reason') || {}).value || 'other',
                     carrierVolume: volMlKg('input-carrier') || 0,
                     urea: rawUrea === '' || rawUrea == null ? null : parseFloat(rawUrea),
-                    gir: document.getElementById('input-gir').value || 0,
+                    // v3.6.30: Eingabe in g/kg/d, der Rechenkern erwartet die GIR in mg/kg/min (1 mg/kg/min = 1,44 g/kg/d)
+                    gir: (() => {
+                        const g = document.getElementById('input-glucose').value;
+                        if (g === '' || g == null) return 0;
+                        const n = parseFloat(g);
+                        return isFinite(n) ? Math.round(n / 1.44 * 1000) / 1000 : g;   // Nicht-Zahl weiterreichen → Fehlermeldung
+                    })(),
                     protein: document.getElementById('input-protein').value || 0,
                     // v3.6.22: Lipide in g/kg/d; bei Eingabe als Laufrate (ml/h) aus der Rate berechnet
                     lipids: (() => {
@@ -1992,7 +2017,7 @@
                         const kg = r.calculationWeightG / 1000;
                         const mlh = x => komma(x * kg / 24);
                         rateConv.innerText = pt.mode === 'rates'
-                            ? `= PN-Lösung ${mlh(pt.pn)} ml/h + Lipide ${mlh(pt.lipid)} ml/h + Spülflüssigkeit ${mlh(pt.carrier)} ml/h + Sekundärinfusion ${mlh(pt.secondary)} ml/h`
+                            ? `= PN-Lösung ${mlh(pt.pn)} ml/h + Lipide ${String(Math.round(pt.lipid * kg / calculator.LIPID_INFUSION_HOURS * 100) / 100).replace('.', ',')} ml/h (über ${calculator.LIPID_INFUSION_HOURS} h) + Spülflüssigkeit ${mlh(pt.carrier)} ml/h + Sekundärinfusion ${mlh(pt.secondary)} ml/h`
                             : '';
                     }
                     const tot = document.getElementById('tfi-total-value');
@@ -2005,8 +2030,8 @@
                         const kgW = r.calculationWeightG / 1000;
                         const z2 = x => String(Math.round(x * 100) / 100).replace('.', ',');
                         lipConv.innerText = ld.unit === 'mlh'
-                            ? `= ${z2(ld.gkg)} g/kg/d`
-                            : `= ${komma(ld.mlkg * kgW / 24)} ml/h · ${z2(ld.gkg * kgW)} g/d`;
+                            ? `= ${z2(ld.gkg)} g/kg/d (Laufzeit ${calculator.LIPID_INFUSION_HOURS} h)`
+                            : `= ${z2(ld.mlkg * kgW / calculator.LIPID_INFUSION_HOURS)} ml/h über ${calculator.LIPID_INFUSION_HOURS} h · ${z2(ld.gkg * kgW)} g/d`;
                     }
                     tfiConv.innerText = `= Infusion ${komma(infKgd)} ml/kg/d (${komma(infD)} ml/d, ${komma(infD / 24)} ml/h)`
                         + ` + enteral ${komma(r.enteralVolKg)} ml/kg/d (${komma(r.enteralDaily)} ml/d)`
@@ -2017,9 +2042,18 @@
                     carConv.innerText = unitOf('input-carrier') !== 'kgd' ? `= ${komma(data.carrierVolume)} ml/kg/d` : '';
                 }
 
+                // v3.6.30: Umrechnung unter dem Glukose-Feld
+                const glcConv = document.getElementById('glucose-converted');
+                if (glcConv) {
+                    const g = parseFloat(document.getElementById('input-glucose').value);
+                    glcConv.innerText = isFinite(g) && g > 0 ? `= GIR ${komma(Math.round(g / 1.44 * 10) / 10)} mg/kg/min` : '';
+                }
+
                 // Details
                 setText('res-glucose-conc', r.glucoseConc);
-                setText('res-gir', r.effectiveGIR);
+                setText('res-glucose-iv', r.glucoseIvGKg);
+                { const e = document.getElementById('res-gir'); if (e) e.innerText = (typeof r.effectiveGIR === 'number') ? `GIR ${r.effectiveGIR} mg/kg/min` : '–'; }
+                setText('res-as-iv', r.effectiveAS_GKg);
                 setText('res-osmolarity', r.osmolarity);
                 renderOsmBreakdown(r.osmolarityBreakdown); // C1
                 setText('res-cap-ratio', r.caPRatio, ':1');
@@ -2032,7 +2066,8 @@
                     );
                 }
                 setText('res-lipids-g', r.lipidsPNKg);
-                setText('res-lipid-vol', r.lipidVolDaily);
+                setText('res-lipid-vol', r.lipidVolDaily, ' ml');
+                setText('res-lipid-rate', r.lipidVolDaily > 0 && r.rates ? r.rates.lipid : null, ` ml/h über ${calculator.LIPID_INFUSION_HOURS} h`);
                 setText('res-calcium-mg', r.calciumMgKg);
                 setText('res-calcium-mmol', r.calciumMmolKg);
                 setText('res-phosphate-mg', r.phosphateMgKg);
@@ -2044,8 +2079,9 @@
                 setText('res-single-portion', r.singlePortion);
 
                 // Total Intake fields
+                setText('res-glucose-total', r.glucoseTotalGKg);
                 if (r.totalGIR !== undefined) {
-                    setText('res-total-gir', r.totalGIR);
+                    const e = document.getElementById('res-total-gir'); if (e) e.innerText = (typeof r.totalGIR === 'number') ? `GIR ${r.totalGIR} mg/kg/min` : '–';
                 }
                 if (r.totalLipidsGKg !== undefined) {
                     setText('res-total-lipids', r.totalLipidsGKg);
@@ -2262,7 +2298,7 @@
                 const checklist = document.getElementById('safety-checklist');
                 const checks = [
                     { name: 'Flüssigkeitsziel (TFI)', status: res.comparisons.tfi.status, val: `${Math.round(Number(data.tfi) * 10) / 10} ml/kg` },
-                    { name: 'GIR', status: res.safetyChecks.gir ? 'green' : 'red', val: `${r.effectiveGIR} mg/kg/min` },
+                    { name: 'Glukose i. v.', status: res.safetyChecks.gir ? 'green' : 'red', val: `${r.glucoseIvGKg} g/kg/d (GIR ${r.effectiveGIR})` },
                     { name: 'Eiweiß-Zufuhr', status: res.comparisons.protein.status === 'neutral' ? 'green' : res.comparisons.protein.status,
                       val: `${r.proteinTotalGPerKg} g/kg` + (res.comparisons.protein.status === 'neutral' ? ' (Reifgeborenes, nicht bewertet)' : '') },
                     { name: 'Lipid-Zufuhr i. v.', status: res.comparisons.lipids.status === 'neutral' ? 'green' : res.comparisons.lipids.status,
@@ -2371,8 +2407,10 @@
                         ['Gesamtflüssigkeit (TFI)', document.getElementById('res-tfi-daily').innerText, document.getElementById('res-tfi-rate').innerText],
                         ['PN-Restvolumen (Trägerlösung)', document.getElementById('res-pn-daily').innerText, document.getElementById('res-pn-rate').innerText],
                         ['Enterale Ernährung', document.getElementById('res-enteral-daily').innerText, document.getElementById('res-enteral-rate').innerText],
-                        ['Aminosäuren Gesamt', document.getElementById('res-protein-total-gkg').innerText + ' g/kg/d', '-'],
-                        ['Lipide i.v.', document.getElementById('res-lipids-g').innerText + ' g/kg/d', '-'],
+                        ['Glukose i. v.', document.getElementById('res-glucose-iv').innerText + ' g/kg/d', document.getElementById('res-gir').innerText],
+                        ['Glukose gesamt (i. v. + enteral)', document.getElementById('res-glucose-total').innerText + ' g/kg/d', '-'],
+                        ['Eiweiß gesamt (i. v. + enteral)', document.getElementById('res-protein-total-gkg').innerText + ' g/kg/d', '-'],
+                        ['Lipide i. v.', document.getElementById('res-lipids-g').innerText + ' g/kg/d', document.getElementById('res-lipid-rate').innerText],
                         ['Calcium', document.getElementById('res-calcium-mg').innerText + ' mg/kg/d', '-'],
                         ['Phosphat', document.getElementById('res-phosphate-mg').innerText + ' mg/kg/d', '-'],
                         ['Energie Gesamt', document.getElementById('res-kcal-kg').innerText + ' kcal/kg/d', '-']

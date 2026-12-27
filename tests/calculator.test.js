@@ -1599,7 +1599,8 @@ describe('S) Korrekturen aus der Patientensimulation (v3.5)', () => {
             tfi: 110, gir: 11, secondarySolution: 'glucose10', secondaryRateKg: 20,
             protein: 2, lipids: 1.5
         }));
-        expect(r.warnings.some(x => /^CRITICAL: GIR/.test(x))).toBe(true);
+        // v3.6.30 — Entscheidung des Neonatologen 17.12.2026: Glukose wird in g/kg/d eingegeben und gemeldet (Feld „input-glucose“ statt „input-gir“; 1 mg/kg/min = 1,44 g/kg/d). Werte umgerechnet, Prüfziel unverändert.
+        expect(r.warnings.some(x => /^CRITICAL: Glukose i\. v\. .*\(GIR .* mg\/kg\/min\) überschreitet Maximum \(17\.3 g\/kg\/d = 12 mg\/kg\/min\)/.test(x))).toBe(true);
         expect(r.fazit.join(' ')).toMatch(/GIR .* überschreitet Maximum/);
         expect(r.fazit.join(' ')).not.toMatch(/keine Korrekturen erforderlich/);
     });
@@ -1989,7 +1990,8 @@ describe('Y) Strukturierte Meldungen (v3.6)', () => {
         }));
         const dom = re => r.alerts.items.find(i => re.test(i.title)).domainLabel;
         expect(dom(/^TFI 220/)).toBe('Flüssigkeit');          // Detail nennt „Serum-Natrium“
-        expect(dom(/^GIR 13/)).toBe('Glukose & PN');
+        // v3.6.30 — Entscheidung des Neonatologen 17.12.2026: Glukose wird in g/kg/d eingegeben und gemeldet (Feld „input-glucose“ statt „input-gir“; 1 mg/kg/min = 1,44 g/kg/d). Werte umgerechnet, Prüfziel unverändert.
+        expect(dom(/^Glukose i\. v\. 18\.7 g\/kg\/d/)).toBe('Glukose & PN');
         expect(dom(/^Lipide 4/)).toBe('Eiweiß & Energie');
         expect(dom(/^Kalium/)).toBe('Elektrolyte');
     });
@@ -2057,7 +2059,7 @@ describe('Z) Darstellung der Befunde (v3.6)', () => {
     }
     const heavy = {
         'birth-weight': 600, 'current-weight': 560, 'input-day': 2, 'input-tfi': 220, 'input-enteral': 0,
-        'input-gir': 13, 'input-protein': 3.5, 'input-lipids': 4.5, 'input-calcium': 120, 'input-phosphate': 20,
+        'input-glucose': 18.7, 'input-protein': 3.5, 'input-lipids': 4.5,   // v3.6.30: 18,7 g/kg/d = GIR 13 mg/kg/min 'input-calcium': 120, 'input-phosphate': 20,
         'input-sodium': 7, 'input-potassium': 4, 'input-invasive-ventilation': true
     };
 
@@ -2400,11 +2402,11 @@ describe('AF) Keine parenterale Ernährung (v3.6.4, Lipide ausgenommen v3.6.5)',
         sel.dispatchEvent(new w.Event('change'));
     };
     const sel = w => w.document.getElementById('input-solution');
-    const PN = ['input-gir', 'input-protein', 'input-calcium', 'input-phosphate', 'input-sodium', 'input-potassium'];   // Lipide gehören nicht dazu (v3.6.5)
+    const PN = ['input-glucose', 'input-protein', 'input-calcium', 'input-phosphate', 'input-sodium', 'input-potassium'];   // Lipide gehören nicht dazu (v3.6.5)
     const kind = {
         'birth-weight': 400, 'current-weight': 430, 'input-ssw': 28, 'input-day': 16, 'input-tfi': 187,
         'input-enteral': 128, 'input-meal-frequency': 12, 'input-access': 'peripheral',
-        'input-gir': 6, 'input-protein': 2, 'input-lipids': 1, 'input-calcium': 40, 'input-phosphate': 31,
+        'input-glucose': 8.6, 'input-protein': 2, 'input-lipids': 1, 'input-calcium': 40, 'input-phosphate': 31,   // v3.6.30: 8,6 g/kg/d ≈ GIR 6
         'input-secondary-solution': 'sterofundinIso'
     };
 
@@ -2432,7 +2434,7 @@ describe('AF) Keine parenterale Ernährung (v3.6.4, Lipide ausgenommen v3.6.5)',
         set(w, kind);
         choose(w, 'keinePN');
         choose(w, 'none');
-        expect(w.document.getElementById('input-gir').value).toBe('6');
+        expect(w.document.getElementById('input-glucose').value).toBe('8.6');
         expect(w.document.getElementById('input-protein').value).toBe('2');
         expect(w.document.getElementById('input-calcium').value).toBe('40');
         PN.forEach(id => expect(w.document.getElementById(id).disabled, id).toBe(false));
@@ -2554,7 +2556,7 @@ describe('AH) Lipid-Anteil an NPC: Gesamtenergie, Regel nur bei vollständiger P
     const kind = {
         'birth-weight': 400, 'current-weight': 430, 'input-ssw': 28, 'input-day': 16, 'input-tfi': 189,
         'input-enteral': 128, 'input-meal-frequency': 12, 'input-access': 'peripheral',
-        'input-gir': 0, 'input-protein': 0, 'input-calcium': 0, 'input-phosphate': 0, 'input-sodium': 0, 'input-potassium': 0,
+        'input-glucose': 0, 'input-protein': 0, 'input-calcium': 0, 'input-phosphate': 0, 'input-sodium': 0, 'input-potassium': 0,
         'input-lipids': 1, 'input-secondary-solution': 'sterofundinIso', 'input-secondary-rate': 1
     };
     // jsdom kennt innerText nicht als Layout-Eigenschaft: die Oberfläche schreibt per innerText, gelesen wird dieselbe Eigenschaft.
@@ -3137,7 +3139,7 @@ describe('AO) Nur enteral und Dezimalwerte (v3.6.18)', () => {
         expect($(w, 'input-solution').value).toBe('keinePN');
         expect($(w, 'input-lipids').value).toBe('0');
         expect($(w, 'input-secondary-solution').value).toBe('none');
-        ['input-tfi', 'input-solution', 'input-lipids', 'input-carrier', 'input-secondary-rate', 'input-gir', 'input-protein']
+        ['input-tfi', 'input-solution', 'input-lipids', 'input-carrier', 'input-secondary-rate', 'input-glucose', 'input-protein']
             .forEach(id => expect($(w, id).disabled, id).toBe(true));
         expect($(w, 'enteral-only-note').classList.contains('hidden')).toBe(false);
     });
@@ -3163,17 +3165,17 @@ describe('AO) Nur enteral und Dezimalwerte (v3.6.18)', () => {
         haken(w, true);
         haken(w, false);
         expect(['input-tfi', 'input-solution', 'input-lipids', 'input-carrier', 'input-secondary-solution'].map(id => $(w, id).value)).toEqual(vorher);
-        ['input-tfi', 'input-solution', 'input-lipids', 'input-gir'].forEach(id => expect($(w, id).disabled, id).toBe(false));
+        ['input-tfi', 'input-solution', 'input-lipids', 'input-glucose'].forEach(id => expect($(w, id).disabled, id).toBe(false));
         expect($(w, 'enteral-only-note').classList.contains('hidden')).toBe(true);
     });
 
     it('AO5: Stand die Auswahl „Keine PN“ schon, bleibt sie nach dem Abwählen erhalten; die PN-Werte davor kehren zurück', async () => {
-        const w = await boot({ ...kind, 'input-tfi': 150, 'input-enteral': 60, 'input-gir': 6 });
+        const w = await boot({ ...kind, 'input-tfi': 150, 'input-enteral': 60, 'input-glucose': 8.6 });
         haken(w, true);
         haken(w, false);
         expect($(w, 'input-solution').value).toBe('none');
-        expect($(w, 'input-gir').value).toBe('6');
-        expect($(w, 'input-gir').disabled).toBe(false);
+        expect($(w, 'input-glucose').value).toBe('8.6');
+        expect($(w, 'input-glucose').disabled).toBe(false);
     });
 
     it('AO6: Der Haken selbst wird nicht gespeichert, und die gesperrten Werte landen nicht im Speicher', async () => {
@@ -3403,7 +3405,8 @@ describe('AR) Infusion aus Laufraten (v3.6.21)', () => {
     it('AR1: PN 43,7 ml/Tag + Lipide 2 g/kg/d + enteral 12 ml/d ergeben dieselben 60 ml/d wie im Praxisfall (139,5 ml/kg/d)', async () => {
         const w = await boot(rate);
         expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit 139,5 ml\/kg\/d · 60 ml\/d · 2,5 ml\/h$/);
-        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,2 ml/h + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h. 4,3 ml ÷ 16 h = 0,27 ml/h (vorher ÷ 24 = 0,18). Die Tagesmenge bleibt.
+        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,27 ml/h (über 16 h) + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
     });
 
     it('AR2: Summe und Laufraten ergeben dasselbe, wenn die Infusion gleich ist (48 ml/d = 43,7 PN + 4,3 Lipide)', async () => {
@@ -3417,7 +3420,7 @@ describe('AR) Infusion aus Laufraten (v3.6.21)', () => {
     it('AR3: Spülflüssigkeit und Sekundärinfusion zählen mit ihren eingetragenen Raten zur Infusion', async () => {
         const w = await boot({ ...kind, 'input-lipids': 0, 'input-infusion-mode': 'rates', 'input-pn-rate-unit': 'h', 'input-pn-rate': 1,
             'input-carrier-unit': 'h', 'input-carrier': 0.5, 'input-secondary-solution': 'nacl09', 'input-secondary-rate': 0.3 });
-        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1 ml/h + Lipide 0 ml/h + Spülflüssigkeit 0,5 ml/h + Sekundärinfusion 0,3 ml/h');
+        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1 ml/h + Lipide 0 ml/h (über 16 h) + Spülflüssigkeit 0,5 ml/h + Sekundärinfusion 0,3 ml/h');
         // (1 + 0,5 + 0,3) ml/h × 24 = 43,2 ml/d Infusion + 12 ml/d enteral = 55,2 ml/d
         expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit [\d,]+ ml\/kg\/d · 55,2 ml\/d/);
     });
@@ -3503,19 +3506,21 @@ describe('AS) Lipidrate, Gesamtflüssigkeit groß, schlankere Seite (v3.6.22)', 
     const kind = { 'birth-weight': 430, 'current-weight': 430, 'input-ssw': 26, 'input-day': 2, 'input-meal-frequency': 8,
         'input-enteral-unit': 'd', 'input-enteral': 12, 'input-tfi-unit': 'h', 'input-tfi': 2.5 };
 
-    it('AS1: Lipide 0,2 ml/h bei 430 g sind 2,23 g/kg/d und rechnen dieselbe Energie wie die Dosis 2,233 g/kg/d', async () => {
+    it('AS1: Lipide 0,2 ml/h über 16 h bei 430 g sind 1,49 g/kg/d und rechnen dieselbe Energie wie die Dosis 1,488 g/kg/d', async () => {
         const rate = await boot({ ...kind, 'input-lipids-unit': 'mlh', 'input-lipids': 0.2 });
-        expect($(rate, 'lipids-converted').innerText).toBe('= 2,23 g/kg/d');
-        const dosis = await boot({ ...kind, 'input-lipids-unit': 'gkg', 'input-lipids': 2.233 });
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h. 0,2 × 16 = 3,2 ml = 0,64 g ÷ 0,43 kg = 1,488 g/kg/d (vorher 2,23).
+        expect($(rate, 'lipids-converted').innerText).toBe('= 1,49 g/kg/d (Laufzeit 16 h)');
+        const dosis = await boot({ ...kind, 'input-lipids-unit': 'gkg', 'input-lipids': 1.488 });
         expect($(rate, 'qv-kcal').textContent).toBe($(dosis, 'qv-kcal').textContent);
     });
 
-    it('AS2: Bei Eingabe in g/kg/d zeigt die Zeile darunter die Laufrate (2 g/kg/d bei 430 g = 0,2 ml/h, 0,86 g/d)', async () => {
+    it('AS2: Bei Eingabe in g/kg/d zeigt die Zeile darunter die Laufrate (2 g/kg/d bei 430 g = 0,27 ml/h über 16 h, 0,86 g/d)', async () => {
         const w = await boot({ ...kind, 'input-lipids': 2 });
-        expect($(w, 'lipids-converted').innerText).toBe('= 0,2 ml/h · 0,86 g/d');
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h.
+        expect($(w, 'lipids-converted').innerText).toBe('= 0,27 ml/h über 16 h · 0,86 g/d');
     });
 
-    it('AS3: Die Grenzen gelten für die umgerechnete Dosis (5 ml/h bei 430 g sind über 50 g/kg/d → Fehler), negative Raten brechen ab', async () => {
+    it('AS3: Die Grenzen gelten für die umgerechnete Dosis (5 ml/h bei 430 g sind 37 g/kg/d → Fehler), negative Raten brechen ab', async () => {
         const hoch = await boot({ ...kind, 'input-lipids-unit': 'mlh', 'input-lipids': 5 });
         expect($(hoch, 'validation-error-message').textContent).toMatch(/Lipid/i);
         expect($(hoch, 'qv-kcal').textContent).toBe('–');
@@ -3523,11 +3528,12 @@ describe('AS) Lipidrate, Gesamtflüssigkeit groß, schlankere Seite (v3.6.22)', 
         expect($(neg, 'qv-kcal').textContent).toBe('–');
     });
 
-    it('AS4: Bei Laufraten zählt die Lipidrate in ml/h direkt zur Infusion (PN 43,7 ml/Tag + Lipide 0,2 ml/h + enteral 12 ml/Tag = 60,5 ml/d)', async () => {
+    it('AS4: Bei Laufraten zählt die Lipidrate in ml/h direkt zur Infusion (PN 43,7 ml/Tag + Lipide 0,2 ml/h × 16 h + enteral 12 ml/Tag = 58,9 ml/d)', async () => {
         const w = await boot({ ...kind, 'input-infusion-mode': 'rates', 'input-pn-rate-unit': 'd', 'input-pn-rate': 43.7,
             'input-lipids-unit': 'mlh', 'input-lipids': 0.2 });
-        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,2 ml/h + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
-        expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit 140,7 ml\/kg\/d · 60,5 ml\/d/);
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h. 43,7 + 3,2 + 12 = 58,9 ml/d ÷ 0,43 kg = 137 ml/kg/d (vorher 60,5 und 140,7).
+        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,2 ml/h (über 16 h) + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
+        expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit 137 ml\/kg\/d · 58,9 ml\/d/);
     });
 
     it('AS5: Die Einheit der Lipide wird gemerkt, und „Nur enteral“ sperrt sie mit dem Feld', async () => {
@@ -3632,11 +3638,12 @@ describe('AT) Korrekturen aus der kritischen Prüfung (v3.6.23)', () => {
         const r = calc.calculate(pnKind({ birthWeight: 720, currentWeight: 720, ssw: 25, postnatalAge: 1, selectedSolution: 'fgMix75', tfi: 80 }));
         expect(r.results.effectiveGIR).toBeCloseTo(4.2, 1);
         expect(r.results.effectiveAS_GKg).toBeCloseTo(2.0, 2);
-        expect(r.warnings.some(w => /^CRITICAL: GIR/.test(w))).toBe(false);
+        // v3.6.30 — Entscheidung des Neonatologen 17.12.2026: Glukose wird in g/kg/d eingegeben und gemeldet (Feld „input-glucose“ statt „input-gir“; 1 mg/kg/min = 1,44 g/kg/d). Werte umgerechnet, Prüfziel unverändert.
+        expect(r.warnings.some(w => /^CRITICAL: (GIR|Glukose)/.test(w))).toBe(false);
         // Basislösung FG enthält nur 4 g Glukose je 100 ml: bei 100 ml/kg/d GIR 2,8 — die Meldung bleibt und ist richtig
         const fg = calc.calculate(pnKind({ selectedSolution: 'basisFG', tfi: 100 }));
         expect(fg.results.effectiveGIR).toBeCloseTo(2.8, 1);
-        expect(fg.warnings.some(w => /^CRITICAL: GIR .* unter Minimum/.test(w))).toBe(true);
+        expect(fg.warnings.some(w => /^CRITICAL: Glukose gesamt 4 g\/kg\/d \(GIR 2\.8 mg\/kg\/min\) unter Minimum \(4\.3 g\/kg\/d = 3 mg\/kg\/min\)/.test(w))).toBe(true);
     });
 
     // ---------- Oberfläche ----------
@@ -3840,7 +3847,7 @@ describe('AT) Korrekturen aus der kritischen Prüfung (v3.6.23)', () => {
     });
 
     it('AT18: „Neues Kind“ steht bei den Patientendaten und leert Eingaben und Verlauf (mit Rückfrage)', async () => {
-        const w = await boot(kind, { 'neo-history': JSON.stringify({ 5: { 'current-weight': '760', _bw: '800' } }), 'input-gir': '7' });
+        const w = await boot(kind, { 'neo-history': JSON.stringify({ 5: { 'current-weight': '760', _bw: '800' } }), 'input-glucose': '10' });
         const knopf = $(w, 'btn-new-child');
         expect(knopf.textContent).toMatch(/Neues Kind/);
         w.confirm = () => false;
@@ -3961,7 +3968,7 @@ describe('AV) Weitere Lösungen und leere Startfelder (v3.6.25)', () => {
         const fs = require('node:fs');
         const html = fs.readFileSync(new URL('../index.html', import.meta.url).pathname, 'utf8');
         const d = new JSDOM(html).window.document;
-        ['input-tfi', 'input-gir', 'input-protein', 'input-calcium', 'input-phosphate', 'input-lipids']
+        ['input-tfi', 'input-glucose', 'input-protein', 'input-calcium', 'input-phosphate', 'input-lipids']
             .forEach(id => expect(d.getElementById(id).value, id).toBe(''));
         const opt = id => [...d.getElementById(id).options].map(o => o.value);
         NP.secondarySolutions.forEach(s => expect(opt('input-secondary-solution'), s.id).toContain(s.id));
@@ -4061,7 +4068,7 @@ describe('AX) Kein Energiedefizit über mehrere Tage (v3.6.27)', () => {
         C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
         [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
         w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
-        for (const [id, v] of Object.entries({ 'birth-weight': 800, 'current-weight': 810, 'input-ssw': 26, 'input-day': 9, 'input-tfi': 150, 'input-gir': 6, 'input-protein': 3 })) w.document.getElementById(id).value = v;
+        for (const [id, v] of Object.entries({ 'birth-weight': 800, 'current-weight': 810, 'input-ssw': 26, 'input-day': 9, 'input-tfi': 150, 'input-glucose': 8.6, 'input-protein': 3 })) w.document.getElementById(id).value = v;
         w.updateCalculations();
         expect(w.__in.history['8']['_kcal-kg']).toBeUndefined();
         expect(w.__in.history['8']['current-weight']).toBe('800');      // das Vortagsgewicht bleibt nutzbar
@@ -4097,7 +4104,7 @@ describe('AY) Kein Bereich Anthropometrie & Labor, kein Natrium-Trend (v3.6.28)'
         w.updateCalculations();
         return w;
     }
-    const kind = { 'birth-weight': 800, 'current-weight': 810, 'input-ssw': 26, 'input-day': 7, 'input-tfi': 150, 'input-gir': 7, 'input-protein': 3, 'input-sodium': 8 };
+    const kind = { 'birth-weight': 800, 'current-weight': 810, 'input-ssw': 26, 'input-day': 7, 'input-tfi': 150, 'input-glucose': 10, 'input-protein': 3, 'input-sodium': 8 };
 
     it('AY1: Der Bereich „Anthropometrie & Labor“ mit Länge, Kopfumfang und Triglyzeriden ist entfernt; gerechnet wird ohne diese Werte', async () => {
         const w = await boot(kind);
@@ -4131,5 +4138,150 @@ describe('AY) Kein Bereich Anthropometrie & Labor, kein Natrium-Trend (v3.6.28)'
         const r = calc.calculate(baseInput({ birthWeight: 900, currentWeight: 900, ssw: 27, postnatalAge: 6, access: 'central',
             tfi: 150, enteralVolume: 0, lipids: 3, gir: 9, protein: 3.5 }));
         expect([...r.warnings, ...r.reminders].some(w => /Triglyz/.test(w))).toBe(false);
+    });
+});
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION AZ — Glukose in g/kg/d, Ergebnistabelle getrennt nach i. v. und gesamt (v3.6.30, Wunsch des Neonatologen 17.12.2026)
+ * Anlass: Die Glukose wird auf Station in g/kg/d verordnet. Unter „Nährstoff-Details“ wurde die GIR der Infusion zweimal
+ * als Gesamt-Glukose gelesen; „Aminosäuren Gesamt“ stand im selben Block wie die reinen i. v.-Werte.
+ * ────────────────────────────────────────────────────────────────*/
+describe('AZ) Glukose in g/kg/d, klare Trennung i. v. und gesamt (v3.6.30)', () => {
+    async function boot(values, vorab = {}) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const txt = (w, id) => String($(w, id).innerText ?? $(w, id).textContent).trim();
+    const kind = { 'birth-weight': 900, 'current-weight': 900, 'input-ssw': 27, 'input-day': 6, 'input-access': 'central',
+        'input-tfi': 120, 'input-enteral': 40, 'input-glucose': 12, 'input-protein': 3, 'input-lipids': 2 };
+
+    it('AZ1: Das Feld heißt „Glukose i. v. (g/kg/d)“; 12 g/kg/d gehen als GIR 8,33 mg/kg/min an den Rechenkern, die Umrechnung steht darunter', async () => {
+        const w = await boot(kind);
+        expect($(w, 'input-gir')).toBeNull();
+        expect($(w, 'input-glucose').previousElementSibling.textContent).toMatch(/Glukose i\. v\.\s*\(g\/kg\/d\)/);
+        expect(w.__in.gir).toBeCloseTo(8.333, 3);
+        expect(txt(w, 'glucose-converted')).toBe('= GIR 8,3 mg/kg/min');
+        expect(w.__res.results.glucoseIvGKg).toBe(12);
+    });
+
+    it('AZ2: Die Tabelle trennt „Nur über die Infusion“ und „Gesamt (i. v. + enteral)“; Glukose steht in g/kg/d, die GIR klein daneben', async () => {
+        const w = await boot(kind);
+        const text = $(w, 'result-card').textContent.replace(/\s+/g, ' ');
+        expect(text).toMatch(/Nur über die Infusion \(i\. v\.\)/);
+        expect(text).toMatch(/Gesamt \(i\. v\. \+ enteral\)/);
+        expect(text).not.toMatch(/Nährstoff-Details|GIR \(effektiv\)|Total GIR|Aminosäuren Gesamt/);
+        expect(txt(w, 'res-glucose-iv')).toBe('12');
+        expect(txt(w, 'res-gir')).toBe('GIR 8.3 mg/kg/min');
+        // gesamt = 12 g i. v. + Kohlenhydrate aus 40 ml/kg Muttermilch (7 g/100 ml = 2,8 g/kg/d)
+        expect(txt(w, 'res-glucose-total')).toBe('14.8');
+        expect(txt(w, 'res-total-gir')).toBe('GIR 10.3 mg/kg/min');
+        expect(txt(w, 'res-as-iv')).toBe('3');
+        expect(Number(txt(w, 'res-protein-total-gkg'))).toBeGreaterThan(3);   // Eiweiß gesamt enthält die Milch
+        // Die beiden Gesamtwerte stehen im Gesamt-Block, die i. v.-Werte nicht
+        const rows = [...$(w, 'result-card').querySelectorAll('tr')];
+        const idx = t => rows.findIndex(r => r.textContent.includes(t));
+        const gesamtStart = idx('Gesamt (i. v. + enteral)');
+        expect(idx('Glukose i. v.')).toBeLessThan(gesamtStart);
+        expect(idx('Aminosäuren i. v.')).toBeLessThan(gesamtStart);
+        expect(idx('Glukose gesamt')).toBeGreaterThan(gesamtStart);
+        expect(idx('Eiweiß gesamt')).toBeGreaterThan(gesamtStart);
+    });
+
+    it('AZ3: Ein früher gespeicherter GIR-Wert (mg/kg/min) wird beim Laden in g/kg/d umgerechnet (6,5 → 9,4) und der alte Schlüssel entfernt', async () => {
+        const w = await boot({}, { 'input-gir': '6.5', 'birth-weight': '900', 'current-weight': '900', 'input-tfi': '100' });
+        expect($(w, 'input-glucose').value).toBe('9.4');
+        expect(w.localStorage.getItem('input-gir')).toBe(null);
+        expect(w.__in.gir).toBeCloseTo(6.528, 3);
+    });
+
+    it('AZ4: Meldungen und Doku-Text nennen die Glukose in g/kg/d, die GIR in Klammern', () => {
+        const niedrig = calc.calculate(baseInput({ birthWeight: 900, currentWeight: 900, ssw: 27, postnatalAge: 6, tfi: 120, enteralVolume: 0, gir: 3 / 1.44 }));
+        expect(niedrig.warnings.find(w => /unter Minimum/.test(w))).toBe('CRITICAL: Glukose gesamt 3 g/kg/d (GIR 2.1 mg/kg/min) unter Minimum (4.3 g/kg/d = 3 mg/kg/min) – Hypoglykämie-Risiko!');
+        const leer = calc.calculate(baseInput({ tfi: 120, enteralVolume: 0, gir: 0 }));
+        expect(leer.warnings.find(w => /Keine Glukosezufuhr/.test(w))).toMatch(/Glukose 0 g\/kg\/d/);
+        const normal = calc.calculate(baseInput({ tfi: 120, enteralVolume: 0, gir: 8, protein: 3, lipids: 2 }));
+        expect(normal.documentation).toMatch(/Glukose i\. v\. 11\.5 g\/kg\/d \(GIR 8\.0 mg\/kg\/min\)/);
+        expect(normal.results.glucoseIvGKg).toBeCloseTo(11.5, 1);
+        expect(() => calc.calculate(baseInput({ gir: 30 }))).toThrow(/Glukose 43\.2 g\/kg\/d \(GIR 30 mg\/kg\/min\)/);
+    });
+});
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BA — Lipide laufen über 16 Stunden (v3.6.31, Vorgabe des Neonatologen 27.12.2026)
+ * Bis v3.6.30 rechnete die App die Lipidrate auf 24 h: Die angezeigte Rate war ein Drittel zu niedrig, und eine
+ * eingetragene Pumpenrate ergab eine um 50 % zu hohe Lipiddosis.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BA) Lipide über 16 Stunden (v3.6.31)', () => {
+    async function boot(values, vorab = {}) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const txt = (w, id) => String($(w, id).innerText ?? $(w, id).textContent).trim();
+    const kind = { 'birth-weight': 1000, 'current-weight': 1000, 'input-ssw': 27, 'input-day': 6, 'input-access': 'central',
+        'input-solution': 'basis100', 'input-tfi': 115, 'input-enteral': 0 };
+
+    it('BA1: Rechenkern — 3 g/kg/d bei 1000 g sind 15 ml/d und 0,94 ml/h über 16 h; Tagesmenge, PN-Rest und Energie hängen nicht von der Laufzeit ab', () => {
+        const r = calc.calculate(baseInput({ birthWeight: 1000, currentWeight: 1000, ssw: 27, postnatalAge: 6, tfi: 115,
+            enteralVolume: 0, selectedSolution: 'basis100', lipids: 3 }));
+        expect(calc.LIPID_INFUSION_HOURS).toBe(16);
+        expect(r.results.lipidVolDaily).toBe(15);
+        expect(r.results.pnDaily).toBe(100);
+        expect(r.results.rates.lipid).toBe(0.94);              // 15 ÷ 16 = 0,9375
+        expect(r.results.rates.pn).toBe(4.2);                  // die PN-Lösung läuft weiter über 24 h
+        expect(r.documentation).toMatch(/Lipide i\. v\. 3\.0 g\/kg\/d \(SMOFlipid 20%, 15\.0 ml\/d, 0\.94 ml\/h über 16 h\)/);
+    });
+
+    it('BA2: Hin und zurück — die angezeigte Rate (0,94 ml/h) als Pumpenrate eingetragen ergibt wieder rund 3 g/kg/d', async () => {
+        const dosis = await boot({ ...kind, 'input-lipids': 3 });
+        expect(txt(dosis, 'lipids-converted')).toBe('= 0,94 ml/h über 16 h · 3 g/d');
+        const rate = await boot({ ...kind, 'input-lipids-unit': 'mlh', 'input-lipids': 0.94 });
+        expect(Number(rate.__in.lipids)).toBeCloseTo(3.008, 3);
+        expect(txt(rate, 'lipids-converted')).toBe('= 3,01 g/kg/d (Laufzeit 16 h)');
+    });
+
+    it('BA3: Die Tabelle nennt Lipid-Volumen und Laufrate; ohne Lipide steht dort „–“', async () => {
+        const w = await boot({ ...kind, 'input-lipids': 3 });
+        expect(txt(w, 'res-lipid-vol')).toBe('15 ml');
+        expect(txt(w, 'res-lipid-rate')).toBe('0.94 ml/h über 16 h');
+        const ohne = await boot({ ...kind, 'input-lipids': 0 });
+        expect(txt(ohne, 'res-lipid-rate')).toBe('–');
+    });
+
+    it('BA4: Die Auswahl am Lipidfeld nennt die Laufzeit, das Summenfeld weist bei ml/h auf die 16 h hin', async () => {
+        const w = await boot(kind);
+        expect($(w, 'input-lipids-unit').querySelector('option[value="mlh"]').textContent).toBe('ml/h (über 16 h)');
+        expect($(w, 'infusion-sum-block').textContent).toMatch(/Lipide nur 16 h laufen/);
     });
 });
