@@ -24,7 +24,7 @@ class NutritionCalculator {
         // „undefined“ in der Zubereitung, neue Eingabefelder ohne Wirkung).
         // Bei JEDER Änderung an calculator.js oder index.html hochzählen — an drei
         // Stellen: hier, `EXPECTED_CALC_VERSION` und die ?v= der Skript-Tags in index.html.
-        this.VERSION = '3.6.31';
+        this.VERSION = '3.6.32';
         this.LIMITS = {
             // TFI: Gestufte Grenzen (v3.1).
             //   hint  180 → gelber Hinweis (hohe Zufuhr, Bilanz beachten)
@@ -1024,11 +1024,11 @@ class NutritionCalculator {
         // Mineralien
         validate(input.calcium, 'calcium', {
             min: 0, max: 200,
-            maxMsg: `Calcium ${input.calcium} mg/kg/d überschreitet realistisches Maximum (200).`
+            maxMsg: `Calcium ${this._round(input.calcium / this.MOLAR_MASS.CALCIUM, 2)} mmol/kg/d (${this._round(input.calcium, 0)} mg/kg/d) überschreitet realistisches Maximum (5 mmol/kg/d = 200 mg/kg/d) — Tippfehler oder Angabe in mg?`
         });
         validate(input.phosphate, 'phosphate', {
             min: 0, max: 150,
-            maxMsg: `Phosphat ${input.phosphate} mg/kg/d überschreitet realistisches Maximum (150).`
+            maxMsg: `Phosphat ${this._round(input.phosphate / this.MOLAR_MASS.PHOSPHORUS, 2)} mmol/kg/d (${this._round(input.phosphate, 0)} mg/kg/d) überschreitet realistisches Maximum (4.8 mmol/kg/d = 150 mg/kg/d) — Tippfehler oder Angabe in mg?`
         });
         validate(input.sodium, 'sodium', { min: 0, max: 15 });
         validate(input.potassium, 'potassium', { min: 0, max: 10 });
@@ -1755,7 +1755,8 @@ class NutritionCalculator {
         const dayLipidTarget = this.LIPID_TARGETS[lipidDayKey];
 
         if (n.singlePortion >= 3) {
-            reminders.push('💡 Vitamin D (500 IE) und Proprems (Probiotika) ab jetzt indiziert');
+            // v3.6.32: Grenze im Text genannt; 3 ml je Mahlzeit vom Neonatologen am 27.12.2026 erneut bestätigt
+            reminders.push(`💡 Vitamin D (500 IE) und Proprems (Probiotika): indiziert ab 3 ml je Mahlzeit (aktuell ${this._round(n.singlePortion, 1)} ml)`);
         }
         // v3.6.24: FG-Mix ist für die ersten 2 Lebenstage gedacht. Danach Wechsel-Erinnerung (ohne Festlegung auf
         // „Basislösung FG“, siehe REGELWERK 17.23) und unten ein Phosphat-/Kalium-Hinweis.
@@ -2111,10 +2112,10 @@ class NutritionCalculator {
 
         // --- AUDIT: Osteopenie-Prävention (Phase B/C) ---
         if (postnatalAge >= 14 && n.totalCaMgKg < 120 && n.enteralVolKg >= 100) {
-            warnings.push(`Hinweis: Calcium gesamt ${n.totalCaMgKg} mg/kg/d unter ESPGHAN-Ziel (120–140) bei enteraler Ernährung — Osteopenie-Risiko.`);
+            warnings.push(`Hinweis: Calcium gesamt ${this._round(n.totalCaMgKg / this.MOLAR_MASS.CALCIUM, 1)} mmol/kg/d (${n.totalCaMgKg} mg) unter ESPGHAN-Ziel (3.0–3.5 mmol = 120–140 mg) bei enteraler Ernährung — Osteopenie-Risiko.`);
         }
         if (postnatalAge >= 14 && n.totalPMgKg < 60 && n.enteralVolKg >= 100) {
-            warnings.push(`Hinweis: Phosphat gesamt ${n.totalPMgKg} mg/kg/d unter ESPGHAN-Ziel (60–90) — Osteopenie-Risiko.`);
+            warnings.push(`Hinweis: Phosphat gesamt ${this._round(n.totalPMgKg / this.MOLAR_MASS.PHOSPHORUS, 1)} mmol/kg/d (${n.totalPMgKg} mg) unter ESPGHAN-Ziel (1.9–2.9 mmol = 60–90 mg) — Osteopenie-Risiko.`);
         }
 
         // --- AUDIT: Growth Stagnation + Fortifier Logic (Phase C) ---

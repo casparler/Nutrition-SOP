@@ -482,8 +482,8 @@
                                     <div>Fett (enteral):</div><div id="res-enteral-fat" class="text-right font-bold">– g/kg/d</div>
                                     <div>Kohlenhydrate:</div><div id="res-enteral-carbs" class="text-right font-bold">– g/kg/d</div>
                                     <div>Energie (enteral):</div><div id="res-enteral-kcal-detail" class="text-right font-bold">– kcal/kg/d</div>
-                                    <div class="border-t border-emerald-200 pt-1">Ca (enteral):</div><div id="res-enteral-ca" class="text-right font-bold border-t border-emerald-200 pt-1">– mg/kg/d</div>
-                                    <div>P (enteral):</div><div id="res-enteral-p" class="text-right font-bold">– mg/kg/d</div>
+                                    <div class="border-t border-emerald-200 pt-1">Ca (enteral):</div><div id="res-enteral-ca" class="text-right font-bold border-t border-emerald-200 pt-1">– mmol/kg/d</div>
+                                    <div>P (enteral):</div><div id="res-enteral-p" class="text-right font-bold">– mmol/kg/d</div>
                                     <div>Na (enteral):</div><div id="res-enteral-na" class="text-right font-bold">– mmol/kg/d</div>
                                     <div class="border-t border-emerald-200 pt-1">davon Liquigen:</div><div id="res-liquigen-detail" class="text-right font-bold border-t border-emerald-200 pt-1">– kcal/kg/d</div>
                                     <div>davon Eiweiß+:</div><div id="res-aptamil-detail" class="text-right font-bold">– g/kg/d</div>
@@ -618,14 +618,16 @@
                                     <input type="number" id="input-protein" step="0.1" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
                                 </div>
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-700">Calcium <span class="text-gray-400 font-normal">(mg/kg/d)</span></label>
-                                    <input type="number" id="input-calcium" step="1" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <label class="block text-sm font-medium text-gray-700">Calcium <span class="text-gray-400 font-normal">(mmol/kg/d)</span></label>
+                                    <input type="number" id="input-calcium-mmol" step="any" min="0" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <p id="calcium-converted" class="text-[11px] text-gray-500 mt-0.5"></p>
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 gap-4 mt-4">
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-700">Phosphat <span class="text-gray-400 font-normal">(mg/kg/d)</span></label>
-                                    <input type="number" id="input-phosphate" step="1" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <label class="block text-sm font-medium text-gray-700">Phosphat <span class="text-gray-400 font-normal">(mmol/kg/d)</span></label>
+                                    <input type="number" id="input-phosphate-mmol" step="any" min="0" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <p id="phosphate-converted" class="text-[11px] text-gray-500 mt-0.5"></p>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700">Natrium <span class="text-gray-400 font-normal">(mmol/kg/d)</span></label>
@@ -894,24 +896,24 @@
                                         <table class="w-full">
                                             <tbody>
                                                 <tr class="bg-indigo-50/30">
-                                                    <td class="p-3 pl-6">Calcium (gesamt)</td>
-                                                    <td id="res-calcium-mg" class="p-3 text-right font-bold text-indigo-700">-</td>
-                                                    <td class="p-3 text-right text-gray-400 text-sm">mg/kg/d</td>
+                                                    <td class="p-3 pl-6">Calcium aus der PN-Lösung</td>
+                                                    <td id="res-calcium-mmol" class="p-3 text-right font-bold text-indigo-700">-</td>
+                                                    <td class="p-3 text-right text-gray-400 text-sm">mmol/kg/d</td>
                                                 </tr>
                                                 <tr class="bg-indigo-50/10 text-xs">
-                                                    <td class="p-2 pl-10">↳ in mmol/kg/d</td>
-                                                    <td id="res-calcium-mmol" class="p-2 text-right text-indigo-600">-</td>
-                                                    <td class="p-2 text-right text-gray-400">mmol/kg/d</td>
+                                                    <td class="p-2 pl-10">↳ in mg/kg/d</td>
+                                                    <td id="res-calcium-mg" class="p-2 text-right text-indigo-600">-</td>
+                                                    <td class="p-2 text-right text-gray-400">mg/kg/d</td>
                                                 </tr>
                                                 <tr class="bg-indigo-50/30">
-                                                    <td class="p-3 pl-6">Phosphat (gesamt)</td>
-                                                    <td id="res-phosphate-mg" class="p-3 text-right font-bold text-indigo-700">-</td>
-                                                    <td class="p-3 text-right text-gray-400 text-sm">mg/kg/d</td>
+                                                    <td class="p-3 pl-6">Phosphat aus der PN-Lösung</td>
+                                                    <td id="res-phosphate-mmol" class="p-3 text-right font-bold text-indigo-700">-</td>
+                                                    <td class="p-3 text-right text-gray-400 text-sm">mmol/kg/d</td>
                                                 </tr>
                                                 <tr class="bg-indigo-50/10 text-xs">
-                                                    <td class="p-2 pl-10">↳ in mmol/kg/d</td>
-                                                    <td id="res-phosphate-mmol" class="p-2 text-right text-indigo-600">-</td>
-                                                    <td class="p-2 text-right text-gray-400">mmol/kg/d</td>
+                                                    <td class="p-2 pl-10">↳ in mg/kg/d</td>
+                                                    <td id="res-phosphate-mg" class="p-2 text-right text-indigo-600">-</td>
+                                                    <td class="p-2 text-right text-gray-400">mg/kg/d</td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -1043,9 +1045,9 @@
 
     <!-- App Logic -->
     <!-- ?v= umgeht den Browser-Cache; muss zu EXPECTED_CALC_VERSION und calculator.VERSION passen (Test W1) -->
-    <script src="products.js?v=3.6.31"></script>
-    <script src="fenton_data.js?v=3.6.31"></script>
-    <script src="calculator.js?v=3.6.31"></script>
+    <script src="products.js?v=3.6.32"></script>
+    <script src="fenton_data.js?v=3.6.32"></script>
+    <script src="calculator.js?v=3.6.32"></script>
     <script>
         function toggleAccordionSection(id) {
             const el = document.getElementById(id);
@@ -1094,7 +1096,7 @@
             const calculator = new NutritionCalculator();
             // Muss mit calculator.VERSION übereinstimmen. Sonst läuft die Oberfläche mit einem
             // veralteten Rechenkern und zeigt falsche oder leere Werte (v3.5.1).
-            const EXPECTED_CALC_VERSION = '3.6.31';
+            const EXPECTED_CALC_VERSION = '3.6.32';
             { const v = document.getElementById('app-version'); if (v) v.textContent = 'v' + (calculator.VERSION || '?'); }
 
             // Tippy tooltips
@@ -1442,7 +1444,7 @@
                 'input-feeding-paused', 'input-feeding-pause-reason',
                 'input-carrier', 'input-urea', 'input-glucose',
                 'input-protein', 'input-lipids', 'input-lipid-infusion',
-                'input-calcium', 'input-phosphate',
+                'input-calcium-mmol', 'input-phosphate-mmol',
                 'input-sodium', 'input-potassium', 'input-access',
                 'input-nacl', 'input-kcl', 'input-hidden-sodium',
                 'input-ssw', 'input-day', 'input-invasive-ventilation',
@@ -1476,6 +1478,18 @@
                     }
                     localStorage.removeItem('input-gir');
                 }
+            } catch (e) { /* ohne Speicher: nichts zu migrieren */ }
+            // v3.6.32: Calcium und Phosphat werden in mmol/kg/d eingegeben; früher gespeicherte mg-Werte werden umgerechnet.
+            try {
+                [['input-calcium', calculator.MOLAR_MASS.CALCIUM], ['input-phosphate', calculator.MOLAR_MASS.PHOSPHORUS]].forEach(([alt, mg]) => {
+                    const gespeichert = localStorage.getItem(alt);
+                    if (gespeichert === null) return;
+                    const v = parseFloat(gespeichert);
+                    if (isFinite(v) && localStorage.getItem(alt + '-mmol') === null) {
+                        localStorage.setItem(alt + '-mmol', String(Math.round(v / mg * 100) / 100));
+                    }
+                    localStorage.removeItem(alt);
+                });
             } catch (e) { /* ohne Speicher: nichts zu migrieren */ }
             inputs.forEach(id => {
                 if (tfiAlteBedeutung && (id === 'input-tfi' || id === 'input-tfi-unit')) return;
@@ -1612,7 +1626,7 @@
 
             // „Keine parenterale Ernährung“: PN-Felder werden auf 0 gesetzt und gesperrt, die bisherigen
             // Werte bleiben erhalten (localStorage wird nicht überschrieben) und kehren bei anderer Auswahl zurück.
-            const NO_PN_FIELDS = ['input-glucose', 'input-protein', 'input-calcium', 'input-phosphate',
+            const NO_PN_FIELDS = ['input-glucose', 'input-protein', 'input-calcium-mmol', 'input-phosphate-mmol',
                                   'input-sodium', 'input-potassium'];
             let noPnSaved = null;
             function applyNoPN(active) {
@@ -1764,6 +1778,14 @@
             }
             window.childHistory = childHistory;
 
+            // v3.6.32: Calcium/Phosphat von mmol/kg/d in mg/kg/d; eine Nicht-Zahl geht unverändert weiter → Fehlermeldung
+            function mmolToMg(id, mgPerMmol) {
+                const raw = document.getElementById(id).value;
+                if (raw === '' || raw == null) return 0;
+                const v = parseFloat(raw);
+                return isFinite(v) ? Math.round(v * mgPerMmol * 1000) / 1000 : raw;
+            }
+
             window.updateCalculations = function updateCalculations() {
                 // --- Versions-Wächter: nie mit einem veralteten Rechenkern rechnen ---
                 if (calculator.VERSION !== EXPECTED_CALC_VERSION) {
@@ -1903,8 +1925,9 @@
                         const ld = lipidDose({ weightG: volWeightG, mealsPerDay: volMeals });
                         return ld.unit === 'mlh' ? ld.gkg : (document.getElementById('input-lipids').value || 0);
                     })(),
-                    calcium: document.getElementById('input-calcium').value || 0,
-                    phosphate: document.getElementById('input-phosphate').value || 0,
+                    // v3.6.32: Eingabe in mmol/kg/d, der Rechenkern erwartet mg/kg/d (Ca 40,08 mg/mmol, P 30,97 mg/mmol)
+                    calcium: mmolToMg('input-calcium-mmol', calculator.MOLAR_MASS.CALCIUM),
+                    phosphate: mmolToMg('input-phosphate-mmol', calculator.MOLAR_MASS.PHOSPHORUS),
                     sodium: document.getElementById('input-sodium').value || 0,
                     potassium: document.getElementById('input-potassium').value || 0,
                     access: document.getElementById('input-access').value || 'peripheral',
@@ -2049,6 +2072,12 @@
                     glcConv.innerText = isFinite(g) && g > 0 ? `= GIR ${komma(Math.round(g / 1.44 * 10) / 10)} mg/kg/min` : '';
                 }
 
+                // v3.6.32: Umrechnung unter den Feldern Calcium und Phosphat
+                [['input-calcium-mmol', 'calcium-converted', data.calcium], ['input-phosphate-mmol', 'phosphate-converted', data.phosphate]].forEach(([feld, ziel, mg]) => {
+                    const el = document.getElementById(ziel);
+                    if (el) el.innerText = parseFloat(document.getElementById(feld).value) > 0 ? `= ${Math.round(mg)} mg/kg/d` : '';
+                });
+
                 // Details
                 setText('res-glucose-conc', r.glucoseConc);
                 setText('res-glucose-iv', r.glucoseIvGKg);
@@ -2069,9 +2098,9 @@
                 setText('res-lipid-vol', r.lipidVolDaily, ' ml');
                 setText('res-lipid-rate', r.lipidVolDaily > 0 && r.rates ? r.rates.lipid : null, ` ml/h über ${calculator.LIPID_INFUSION_HOURS} h`);
                 setText('res-calcium-mg', r.calciumMgKg);
-                setText('res-calcium-mmol', r.calciumMmolKg);
+                setText('res-calcium-mmol', Math.round(r.calciumMmolKg * 100) / 100);
                 setText('res-phosphate-mg', r.phosphateMgKg);
-                setText('res-phosphate-mmol', r.phosphateMmolKg);
+                setText('res-phosphate-mmol', Math.round(r.phosphateMmolKg * 100) / 100);
                 setText('res-sodium', r.totalNaMmolKg !== undefined ? r.totalNaMmolKg : r.effectiveNa);
                 setText('res-potassium', r.effectiveK);
                 setText('res-chloride', r.effectiveCl);
@@ -2113,8 +2142,8 @@
                     document.getElementById('res-enteral-fat').innerText = `${r.enteralFatGKg} g/kg/d`;
                     document.getElementById('res-enteral-carbs').innerText = `${r.enteralCarbsGKg} g/kg/d`;
                     document.getElementById('res-enteral-kcal-detail').innerText = `${r.kcalEnteralKg} kcal/kg/d`;
-                    document.getElementById('res-enteral-ca').innerText = `${r.enteralCaMgKg} mg/kg/d`;
-                    document.getElementById('res-enteral-p').innerText = `${r.enteralPMgKg} mg/kg/d`;
+                    document.getElementById('res-enteral-ca').innerText = `${Math.round(r.enteralCaMgKg / calculator.MOLAR_MASS.CALCIUM * 100) / 100} mmol/kg/d`;
+                    document.getElementById('res-enteral-p').innerText = `${Math.round(r.enteralPMgKg / calculator.MOLAR_MASS.PHOSPHORUS * 100) / 100} mmol/kg/d`;
                     document.getElementById('res-enteral-na').innerText = `${r.enteralNaMmolKg || 0} mmol/kg/d`;
                     const liqEl = document.getElementById('res-liquigen-detail');
                     if (liqEl) liqEl.innerText = `${r.liquigenKcalKg || 0} kcal/kg/d`;
@@ -2411,8 +2440,8 @@
                         ['Glukose gesamt (i. v. + enteral)', document.getElementById('res-glucose-total').innerText + ' g/kg/d', '-'],
                         ['Eiweiß gesamt (i. v. + enteral)', document.getElementById('res-protein-total-gkg').innerText + ' g/kg/d', '-'],
                         ['Lipide i. v.', document.getElementById('res-lipids-g').innerText + ' g/kg/d', document.getElementById('res-lipid-rate').innerText],
-                        ['Calcium', document.getElementById('res-calcium-mg').innerText + ' mg/kg/d', '-'],
-                        ['Phosphat', document.getElementById('res-phosphate-mg').innerText + ' mg/kg/d', '-'],
+                        ['Calcium (PN)', document.getElementById('res-calcium-mmol').innerText + ' mmol/kg/d', document.getElementById('res-calcium-mg').innerText + ' mg/kg/d'],
+                        ['Phosphat (PN)', document.getElementById('res-phosphate-mmol').innerText + ' mmol/kg/d', document.getElementById('res-phosphate-mg').innerText + ' mg/kg/d'],
                         ['Energie Gesamt', document.getElementById('res-kcal-kg').innerText + ' kcal/kg/d', '-']
                     ],
                     theme: 'striped',

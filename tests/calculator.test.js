@@ -2059,7 +2059,9 @@ describe('Z) Darstellung der Befunde (v3.6)', () => {
     }
     const heavy = {
         'birth-weight': 600, 'current-weight': 560, 'input-day': 2, 'input-tfi': 220, 'input-enteral': 0,
-        'input-glucose': 18.7, 'input-protein': 3.5, 'input-lipids': 4.5,   // v3.6.30: 18,7 g/kg/d = GIR 13 mg/kg/min 'input-calcium': 120, 'input-phosphate': 20,
+        'input-glucose': 18.7, 'input-protein': 3.5, 'input-lipids': 4.5,   // v3.6.30: 18,7 g/kg/d = GIR 13 mg/kg/min
+        // v3.6.32: Ca/P waren seit v3.6.30 versehentlich auskommentiert; wieder aktiv, in mmol/kg/d (120 mg Ca = 3, 20 mg P = 0,65)
+        'input-calcium-mmol': 3, 'input-phosphate-mmol': 0.65,
         'input-sodium': 7, 'input-potassium': 4, 'input-invasive-ventilation': true
     };
 
@@ -2402,11 +2404,11 @@ describe('AF) Keine parenterale Ernährung (v3.6.4, Lipide ausgenommen v3.6.5)',
         sel.dispatchEvent(new w.Event('change'));
     };
     const sel = w => w.document.getElementById('input-solution');
-    const PN = ['input-glucose', 'input-protein', 'input-calcium', 'input-phosphate', 'input-sodium', 'input-potassium'];   // Lipide gehören nicht dazu (v3.6.5)
+    const PN = ['input-glucose', 'input-protein', 'input-calcium-mmol', 'input-phosphate-mmol', 'input-sodium', 'input-potassium'];   // Lipide gehören nicht dazu (v3.6.5)
     const kind = {
         'birth-weight': 400, 'current-weight': 430, 'input-ssw': 28, 'input-day': 16, 'input-tfi': 187,
         'input-enteral': 128, 'input-meal-frequency': 12, 'input-access': 'peripheral',
-        'input-glucose': 8.6, 'input-protein': 2, 'input-lipids': 1, 'input-calcium': 40, 'input-phosphate': 31,   // v3.6.30: 8,6 g/kg/d ≈ GIR 6
+        'input-glucose': 8.6, 'input-protein': 2, 'input-lipids': 1, 'input-calcium-mmol': 1, 'input-phosphate-mmol': 1,   // v3.6.30: 8,6 g/kg/d ≈ GIR 6; v3.6.32: Ca/P in mmol/kg/d (40 bzw. 31 mg)
         'input-secondary-solution': 'sterofundinIso'
     };
 
@@ -2436,7 +2438,7 @@ describe('AF) Keine parenterale Ernährung (v3.6.4, Lipide ausgenommen v3.6.5)',
         choose(w, 'none');
         expect(w.document.getElementById('input-glucose').value).toBe('8.6');
         expect(w.document.getElementById('input-protein').value).toBe('2');
-        expect(w.document.getElementById('input-calcium').value).toBe('40');
+        expect(w.document.getElementById('input-calcium-mmol').value).toBe('1');
         PN.forEach(id => expect(w.document.getElementById(id).disabled, id).toBe(false));
         expect(w.document.getElementById('no-pn-note').classList.contains('hidden')).toBe(true);
     });
@@ -2556,7 +2558,7 @@ describe('AH) Lipid-Anteil an NPC: Gesamtenergie, Regel nur bei vollständiger P
     const kind = {
         'birth-weight': 400, 'current-weight': 430, 'input-ssw': 28, 'input-day': 16, 'input-tfi': 189,
         'input-enteral': 128, 'input-meal-frequency': 12, 'input-access': 'peripheral',
-        'input-glucose': 0, 'input-protein': 0, 'input-calcium': 0, 'input-phosphate': 0, 'input-sodium': 0, 'input-potassium': 0,
+        'input-glucose': 0, 'input-protein': 0, 'input-calcium-mmol': 0, 'input-phosphate-mmol': 0, 'input-sodium': 0, 'input-potassium': 0,
         'input-lipids': 1, 'input-secondary-solution': 'sterofundinIso', 'input-secondary-rate': 1
     };
     // jsdom kennt innerText nicht als Layout-Eigenschaft: die Oberfläche schreibt per innerText, gelesen wird dieselbe Eigenschaft.
@@ -3968,7 +3970,7 @@ describe('AV) Weitere Lösungen und leere Startfelder (v3.6.25)', () => {
         const fs = require('node:fs');
         const html = fs.readFileSync(new URL('../index.html', import.meta.url).pathname, 'utf8');
         const d = new JSDOM(html).window.document;
-        ['input-tfi', 'input-glucose', 'input-protein', 'input-calcium', 'input-phosphate', 'input-lipids']
+        ['input-tfi', 'input-glucose', 'input-protein', 'input-calcium-mmol', 'input-phosphate-mmol', 'input-lipids']
             .forEach(id => expect(d.getElementById(id).value, id).toBe(''));
         const opt = id => [...d.getElementById(id).options].map(o => o.value);
         NP.secondarySolutions.forEach(s => expect(opt('input-secondary-solution'), s.id).toContain(s.id));
@@ -4283,5 +4285,73 @@ describe('BA) Lipide über 16 Stunden (v3.6.31)', () => {
         const w = await boot(kind);
         expect($(w, 'input-lipids-unit').querySelector('option[value="mlh"]').textContent).toBe('ml/h (über 16 h)');
         expect($(w, 'infusion-sum-block').textContent).toMatch(/Lipide nur 16 h laufen/);
+    });
+});
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BB — Calcium und Phosphat in mmol/kg/d, Grenze bei Vitamin D/Proprems (v3.6.32, Neonatologe 27.12.2026)
+ * Anlass: Calcium und Phosphat werden für die manuelle Mischinfusion in mmol/kg/d verordnet; die App verlangte mg/kg/d.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BB) Calcium und Phosphat in mmol/kg/d (v3.6.32)', () => {
+    async function boot(values, vorab = {}) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const txt = (w, id) => String($(w, id).innerText ?? $(w, id).textContent).trim();
+    const kind = { 'birth-weight': 1000, 'current-weight': 1000, 'input-ssw': 27, 'input-day': 6, 'input-access': 'central',
+        'input-tfi': 120, 'input-enteral': 0, 'input-glucose': 12, 'input-protein': 3, 'input-lipids': 2 };
+
+    it('BB1: 1,5 mmol Calcium und 1,2 mmol Phosphat gehen als 60,12 bzw. 37,16 mg/kg/d an den Rechenkern und kommen als mmol zurück', async () => {
+        const w = await boot({ ...kind, 'input-calcium-mmol': 1.5, 'input-phosphate-mmol': 1.2 });
+        expect($(w, 'input-calcium')).toBeNull();
+        expect($(w, 'input-phosphate')).toBeNull();
+        expect($(w, 'input-calcium-mmol').previousElementSibling.textContent).toMatch(/Calcium \(mmol\/kg\/d\)/);
+        expect($(w, 'input-phosphate-mmol').previousElementSibling.textContent).toMatch(/Phosphat \(mmol\/kg\/d\)/);
+        expect(w.__in.calcium).toBeCloseTo(60.12, 2);           // 1,5 × 40,08
+        expect(w.__in.phosphate).toBeCloseTo(37.164, 3);        // 1,2 × 30,97
+        expect(txt(w, 'calcium-converted')).toBe('= 60 mg/kg/d');
+        expect(txt(w, 'phosphate-converted')).toBe('= 37 mg/kg/d');
+        expect(txt(w, 'res-calcium-mmol')).toBe('1.5');
+        expect(txt(w, 'res-phosphate-mmol')).toBe('1.2');
+        expect(txt(w, 'res-calcium-mg')).toBe('60.1');
+    });
+
+    it('BB2: Früher gespeicherte mg-Werte werden beim Laden einmal in mmol umgerechnet (40 mg Ca → 1, 31 mg P → 1)', async () => {
+        const w = await boot({}, { 'input-calcium': '40', 'input-phosphate': '31', 'birth-weight': '1000', 'current-weight': '1000', 'input-tfi': '120' });
+        expect($(w, 'input-calcium-mmol').value).toBe('1');
+        expect($(w, 'input-phosphate-mmol').value).toBe('1');
+        expect(w.localStorage.getItem('input-calcium')).toBe(null);
+        expect(w.localStorage.getItem('input-phosphate')).toBe(null);
+    });
+
+    it('BB3: Wer aus Gewohnheit mg einträgt (40 im mmol-Feld), bekommt einen Fehler in mmol statt eines Ergebnisses', async () => {
+        const w = await boot({ ...kind, 'input-calcium-mmol': 40 });
+        expect($(w, 'validation-error-banner').classList.contains('hidden')).toBe(false);
+        expect($(w, 'validation-error-message').textContent).toMatch(/Calcium 40 mmol\/kg\/d .* überschreitet realistisches Maximum \(5 mmol\/kg\/d = 200 mg\/kg\/d\)/);
+        const p = await boot({ ...kind, 'input-phosphate-mmol': 31 });
+        expect($(p, 'validation-error-message').textContent).toMatch(/Phosphat 31 mmol\/kg\/d/);
+    });
+
+    it('BB4: Die Erinnerung nennt die Grenze 3 ml je Mahlzeit und die aktuelle Menge; unter 3 ml erscheint sie nicht', () => {
+        const vol = v => calc.calculate(baseInput({ tfi: 80, enteralVolume: v, mealFrequency: 8 })).reminders.find(r => /Vitamin D/.test(r));
+        expect(vol(24)).toMatch(/indiziert ab 3 ml je Mahlzeit \(aktuell 3 ml\)/);
+        expect(vol(32)).toMatch(/aktuell 4 ml/);
+        expect(vol(23)).toBeUndefined();
     });
 });

@@ -1,6 +1,6 @@
 # NeoNutri — Regelwerk (Manuskript)
 
-Stand: 27.12.2026, Version v3.6.31, 365 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
+Stand: 27.12.2026, Version v3.6.32, 369 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
 
 Dieses Dokument beschreibt **jede Regel, nach der der Rechner arbeitet**: Wert, Herkunft,
 Entscheidungsdatum, Stelle im Code und Absicherung durch Tests. Es dient dazu, Regeln später
@@ -248,6 +248,7 @@ Sterofundin ISO je 1000 ml: Na 145, K 4, Ca 2,5, Mg 1, Cl 127, Acetat 24, Malat 
 | 10.12 | **Keine Anreicherungs-Empfehlung bei erreichter Energieobergrenze:** Liegt die Energie bei **rein enteraler Ernährung** (keine parenterale Energie) ab Lebenstag 4 an oder über der Obergrenze des Zielbereichs (ab Tag 4: 140 kcal/kg/d), entfallen die Empfehlungen zu mehr Anreicherung: „vorrangig Anreicherung statt Volumen steigern“ (stattdessen der Satz „Die Energie liegt bereits an der Obergrenze … keine weitere Anreicherung“), „FM85 Start-Kriterium“, „Fortifizierung (FM85) empfohlen“, „Monat 2+ … Fortifizierung auf 4 % empfohlen“, das Fazit „FM85-Fortifizierung starten“ und der Zusatz „Fortifizierung prüfen“ bei Wachstumsstagnation. Läuft noch PN, bleiben die Empfehlungen (die PN-Energie sinkt beim Ausschleichen). Die Warnung „Energie über Zielbereich“ bleibt. Anlass: Kind mit 195 ml/kg/d, FM85 1 %, 149 kcal/kg/d bekam gleichzeitig „Anreicherung steigern“ und „Überernährung prüfen“ | Entscheidung 01.11.2026 | `_energyAtLimit`, Hinweise im Rechenkern | AN1–AN6 |
 | 10.13 | **Haken „Nur enteral (keine Infusion)“:** Gesamtflüssigkeit = enterale Menge (ml/kg/d, nach Umrechnung der gewählten Einheit), Infusionslösung „Keine parenterale Ernährung“, **Lipide, Spülflüssigkeit, Sekundärinfusion, NaCl- und KCl-Zusatz auf 0**; die Felder sind gesperrt. Beim Abwählen kehren die bisherigen Werte zurück, eine Vorlage verwirft den Haken. Gedacht für Kinder ohne jede Infusion; Kinder mit Lipiden ohne PN-Lösung wählen den Haken nicht. Außerdem nehmen die Mengenfelder Gesamtflüssigkeit, enteral und Spülflüssigkeit jetzt Dezimalwerte an (Schrittweite `any`; vorher 1, sodass z. B. 0,5 ml je Mahlzeit als ungültig galt) | Entscheidung 01.11.2026 (Neonatologe: „Haken einbauen, Lipide dabei auf 0“) | `index.html` (`applyEnteralOnly`, `updateCalculations`) | AO1–AO7 |
 | 10.5 | Ab Tag 14 bei enteral ≥ 100 ml/kg/d: Calcium gesamt < 120 oder Phosphat gesamt < 60 mg/kg/d → Hinweis (Osteopenie) | Leitlinie, **Offen** (17.2) | `calculate` | – |
+| 10.5a | **Calcium und Phosphat werden in mmol/kg/d eingegeben und angezeigt** (manuelle Mischinfusion; Ca 40,08 mg/mmol, P 30,97 mg/mmol). Unter dem Feld steht der Wert in mg/kg/d; Tabelle, PDF, enterale Werte und Meldungen nennen mmol. Früher gespeicherte mg-Werte werden beim Laden umgerechnet. Eingabegrenzen unverändert: Ca 200 mg = 5 mmol, P 150 mg = 4,8 mmol/kg/d. Die Tabellenzeilen heißen „aus der PN-Lösung“ (vorher fälschlich „gesamt“). Der Rechenkern erhält weiter mg/kg/d | Vorgabe des Neonatologen 27.12.2026 | `index.html` (`mmolToMg`), `calculate` | BB1–BB3 |
 
 ## 11. Enterale Ernährung
 
@@ -296,7 +297,7 @@ Volumen- oder Nierenproblem: Eiweißzufuhr senken erwägen.
 
 | ID | Regel | Status | Code | Test |
 |---|---|---|---|---|
-| 12.1 | **Vitamin D und Proprems**, sobald die Einzelmahlzeit **≥ 3 ml** beträgt. Die absolute Grenze bleibt bewusst so | Entscheidung 02.10.2026 | `calculate` Step 11 | – |
+| 12.1 | **Vitamin D und Proprems**, sobald die Einzelmahlzeit **≥ 3 ml** beträgt. Die absolute Grenze bleibt bewusst so; der Text nennt die Grenze und die aktuelle Menge je Mahlzeit | Entscheidung 02.10.2026, bestätigt 27.12.2026 | `calculate` Step 11 | F4, BB4 |
 | 12.2 | **FG-Mix 7,5 % über Lebenstag 2 hinaus** (ab Tag 3): Erinnerung „Wechsel auf Basislösung FG (enthält Natrium, Kalium und Phosphat)“ und Hinweis „kein Phosphat, kein Kalium: Serum-Phosphat und Kalium kontrollieren“. Hausstandard: Alle Frühgeborenen wechseln ab Lebenstag 3 vom FG-Mix auf die Basislösung FG | Entscheidung 17.11. und 18.11.2026 | `calculate` | F6, AU4 |
 | 12.3 | Triglyzeride 200–250: Lipid-Reduktion erwägen | Haus | `calculate` | – |
 
@@ -398,6 +399,8 @@ bleiben im vollen Wortlaut erhalten; es wird nur gestaffelt, nie unterdrückt.
 | 17.25 | ~~Weitere Lösungen der Stations-Tabelle~~ **erledigt 18.11.2026** (Regeln 8a.6, 8a.7) | erledigt |
 | 17.26 | ~~Stand der Stations-Tabelle~~ **bestätigt 18.11.2026:** entspricht ungefähr dem heutigen Stand der Apotheke, in den letzten Jahren unverändert | erledigt |
 | 17.27 | **Reihenfolge Tag/Gewicht:** Wird das neue Gewicht eingetippt, bevor der Lebenstag weitergestellt ist, landet es im Verlauf beim alten Tag (Wachstumsrate fehlt dann). Mit eingetragenem Geburtsdatum tritt das nicht auf | bekannt, Lösung offen |
+| 17.28 | **Natrium aus Natrium-Glycerophosphat:** Die Stations-Tabelle rechnet bei manueller Eingabe 2 mmol Natrium je mmol Phosphat zum Natrium dazu (Blatt „Eingabemaske“, Zelle Y12). Die App tut das nicht; das Natriumfeld muss diese Menge enthalten. Automatisch addieren? | offen |
+| 17.29 | **Vitamin D 500 IE fest:** ESPGHAN 2022 nennt 400–700 IE/kg/d, höchstens 1000 IE/Tag. 500 IE liegen unter rund 715 g Gewicht darüber | offen |
 
 ---
 
@@ -461,3 +464,4 @@ Zusammenfassungen und Auszügen und sollten einmal gegen die Originale geprüft 
 | 18.11.2026 | Triglyzerid-Kontrollhinweis gestrichen (10.6). Version 3.6.29. Tests AI1, AI3, AT15, AY3 mit Begründung angepasst |
 | 17.12.2026 | Glukose in g/kg/d statt mg/kg/min (Eingabe, Anzeige, Meldungen, Doku); Ergebnistabelle getrennt nach i. v. und gesamt (Regel 8.6). Version 3.6.30. Tests AZ1–AZ4; S4, T2, AT5 und die Oberflächentests mit dem Feld „input-gir“ auf g/kg/d umgestellt |
 | 27.12.2026 | Lipide laufen über 16 Stunden; Laufrate und Umrechnung vorher fälschlich mit 24 h (Regel 4.10a). Version 3.6.31, Tests BA1–BA4; AR1, AR3, AS1–AS4 mit Begründung angepasst |
+| 27.12.2026 | Calcium und Phosphat in mmol/kg/d statt mg/kg/d (10.5a), Grenze 3 ml je Mahlzeit für Vitamin D und Proprems bestätigt und im Text genannt (12.1). Neue offene Punkte 17.28, 17.29. Version 3.6.32, Tests BB1–BB4; Oberflächentests umgestellt, im Test-Datensatz „heavy“ waren Ca/P seit v3.6.30 versehentlich auskommentiert (behoben) |
