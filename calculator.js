@@ -24,7 +24,7 @@ class NutritionCalculator {
         // „undefined“ in der Zubereitung, neue Eingabefelder ohne Wirkung).
         // Bei JEDER Änderung an calculator.js oder index.html hochzählen — an drei
         // Stellen: hier, `EXPECTED_CALC_VERSION` und die ?v= der Skript-Tags in index.html.
-        this.VERSION = '3.6.32';
+        this.VERSION = '3.6.33';
         this.LIMITS = {
             // TFI: Gestufte Grenzen (v3.1).
             //   hint  180 → gelber Hinweis (hohe Zufuhr, Bilanz beachten)
@@ -94,6 +94,9 @@ class NutritionCalculator {
             other: { start: 20, step: 25 }
         };
         this.CALORIES = { GLUCOSE: 4.0, LIPIDS_STANDARD: 9.0, LIPIDS_SMOFLIPID: 10.0, PROTEIN: 4.0 };
+        // v3.6.33: Phosphat in der manuellen Mischinfusion ist Natrium-Glycerophosphat (1 mmol/ml Phosphat, 2 mmol/ml Natrium;
+        // Stations-Verordnungstabelle 09/2023, bestätigt vom Neonatologen am 28.12.2026).
+        this.NA_PER_MMOL_GLYCEROPHOSPHATE = 2;
         this.MOLAR_MASS = { CALCIUM: 40.08, PHOSPHORUS: 30.97 };
         // --- Flüssigkeits-Zielspannen nach Gewichtsklasse und Lebenstag (v3.4) ---
         // Basis: ESPGHAN/ESPEN/ESPR/CSPEN 2018, Fluid and electrolytes.

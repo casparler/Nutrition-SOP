@@ -4355,3 +4355,71 @@ describe('BB) Calcium und Phosphat in mmol/kg/d (v3.6.32)', () => {
         expect(vol(23)).toBeUndefined();
     });
 });
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BC — Natrium aus Natrium-Glycerophosphat (v3.6.33, Neonatologe 28.12.2026)
+ * Die Stations-Verordnungstabelle zählt bei manueller Eingabe 2 mmol Natrium je mmol Phosphat dazu (Zelle Y12); die App tat das nicht.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BC) Natrium aus Glycerophosphat (v3.6.33)', () => {
+    async function boot(values, vorab = {}) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const txt = (w, id) => String($(w, id).innerText ?? $(w, id).textContent).trim();
+    // Bildschirmfoto der Stations-Tabelle: 1520 g, Mischinfusion 100 ml/kg/d, SMOFlipid 2 g/kg/d (= 10 ml/kg/d zusätzlich)
+    const station = { 'birth-weight': 1520, 'current-weight': 1520, 'input-ssw': 31, 'input-day': 5, 'input-access': 'central',
+        'input-tfi': 110, 'input-enteral': 0, 'input-lipids': 2, 'input-glucose': 9, 'input-protein': 3,
+        'input-sodium': 1.6, 'input-potassium': 2.8, 'input-calcium-mmol': 1.5, 'input-phosphate-mmol': 1.4 };
+
+    it('BC1: Beispiel der Station — NaCl 1,6 + Phosphat 1,4 ergeben 4,4 mmol Natrium; alle übrigen Werte wie in der Stations-Tabelle', async () => {
+        const w = await boot(station);
+        const r = w.__res.results;
+        expect(w.__in.sodium).toBe(4.4);
+        expect(r.effectiveNa).toBe(4.4);
+        expect(txt(w, 'sodium-converted')).toBe('+ 2,8 aus Phosphat = 4,4 mmol/kg/d Natrium');
+        expect(r.effectiveK).toBe(2.8);
+        expect(r.calciumMmolKg).toBeCloseTo(1.5, 2);
+        expect(r.phosphateMmolKg).toBeCloseTo(1.4, 2);
+        expect(r.glucoseIvGKg).toBe(9);
+        expect(r.effectiveAS_GKg).toBe(3);
+        expect(r.lipidVolDaily).toBe(15.2);
+        expect(r.pnDaily).toBe(152);
+        expect(r.rates.pn).toBe(6.3);
+    });
+
+    it('BC2: Bei einer Hauslösung wird nichts addiert (Natrium der Rezeptur), auch wenn im Phosphatfeld noch ein Wert steht', async () => {
+        const w = await boot({ ...station, 'input-solution': 'basis100' });
+        expect(w.__in.sodium).toBe(1.6);
+        expect(w.__res.results.effectiveNa).toBeCloseTo(4.44, 2);
+        expect(txt(w, 'sodium-converted')).toBe('');
+    });
+
+    it('BC3: Ohne Phosphat bleibt es beim NaCl; ein leeres NaCl-Feld zählt als 0; negative Eingaben brechen weiter ab', async () => {
+        expect((await boot({ ...station, 'input-phosphate-mmol': '' })).__in.sodium).toBe(1.6);
+        expect((await boot({ ...station, 'input-sodium': '' })).__in.sodium).toBe(2.8);
+        const neg = await boot({ ...station, 'input-sodium': -1 });
+        expect($(neg, 'validation-error-banner').classList.contains('hidden')).toBe(false);
+    });
+
+    it('BC4: Die Felder sagen, was gemeint ist (Natrium als NaCl, Phosphat als Na-Glycerophosphat)', async () => {
+        const w = await boot(station);
+        expect($(w, 'input-sodium').previousElementSibling.textContent).toMatch(/Natrium als NaCl/);
+        expect($(w, 'input-phosphate-mmol').previousElementSibling.textContent).toMatch(/als Na-Glycerophosphat/);
+    });
+});
