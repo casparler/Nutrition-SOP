@@ -1046,9 +1046,9 @@
 
     <!-- App Logic -->
     <!-- ?v= umgeht den Browser-Cache; muss zu EXPECTED_CALC_VERSION und calculator.VERSION passen (Test W1) -->
-    <script src="products.js?v=3.6.33"></script>
-    <script src="fenton_data.js?v=3.6.33"></script>
-    <script src="calculator.js?v=3.6.33"></script>
+    <script src="products.js?v=3.6.34"></script>
+    <script src="fenton_data.js?v=3.6.34"></script>
+    <script src="calculator.js?v=3.6.34"></script>
     <script>
         function toggleAccordionSection(id) {
             const el = document.getElementById(id);
@@ -1097,7 +1097,7 @@
             const calculator = new NutritionCalculator();
             // Muss mit calculator.VERSION übereinstimmen. Sonst läuft die Oberfläche mit einem
             // veralteten Rechenkern und zeigt falsche oder leere Werte (v3.5.1).
-            const EXPECTED_CALC_VERSION = '3.6.33';
+            const EXPECTED_CALC_VERSION = '3.6.34';
             { const v = document.getElementById('app-version'); if (v) v.textContent = 'v' + (calculator.VERSION || '?'); }
 
             // Tippy tooltips
@@ -1330,6 +1330,12 @@
             }
             // v3.6.22: Lipide als Dosis (g/kg/d) oder als Laufrate (ml/h). Beide Wege ergeben g/kg/d und ml/kg/d
             // (Lipidemulsion: 20 g Fett je 100 ml, bei Produktwahl aus der Produktdatenbank).
+            // v3.6.34: Fettlösliche Vitamine (ml/kg/d), die in der Fettspritze mitlaufen (Haken unter „Mikronährstoffe“)
+            function lipidVitaminMlKg() {
+                return (window.NeoProducts && NeoProducts.micronutrientProducts || [])
+                    .filter(p => p.inLipidSyringe && (document.getElementById('micro-' + p.id) || {}).checked)
+                    .reduce((sum, p) => sum + p.mlPerKgPerDay, 0);
+            }
             function lipidDose(ctx) {
                 const el = document.getElementById('input-lipids');
                 const unit = (document.getElementById('input-lipids-unit') || { value: 'gkg' }).value;
@@ -1340,7 +1346,9 @@
                 if (unit === 'mlh') {
                     // v3.6.31: Lipide laufen über 16 h, die Rate wird deshalb mit 16 (nicht 24) auf den Tag gerechnet
                     const mlkg = calculator.volumeToMlKg(Number(el.value) * calculator.LIPID_INFUSION_HOURS, 'd', ctx);
-                    const ml = mlkg === null ? 0 : mlkg;
+                    // v3.6.34: Die Pumpenrate enthält die fettlöslichen Vitamine, die Fettmenge ist der Rest
+                    const spritze = mlkg === null ? 0 : mlkg;
+                    const ml = spritze > 0 ? Math.max(0, spritze - lipidVitaminMlKg()) : spritze;
                     return { unit, raw: el.value, gkg: Math.round(ml * fat / 100 * 1000) / 1000, mlkg: ml, fat };
                 }
                 const gkg = parseFloat(el.value) || 0;
@@ -1961,6 +1969,7 @@
                     secondaryRateKg: secRateKgD,
                     hiddenSodiumMmolKg: document.getElementById('input-hidden-sodium').value || 0,
                     microVolume: document.getElementById('input-micro-vol-hidden').value || 0,
+                    lipidVitaminMlKg: lipidVitaminMlKg(),
                     // v3.0 — Verlaufsdaten (anonym, nur Tag-Keys) für Predictive Analytics
                     // (Energy-Gap, Sodium-Trend) + Smart-Default-Kontext.
                     history: kindVerlauf
@@ -2053,8 +2062,9 @@
                         const pt = infusionParts();
                         const kg = r.calculationWeightG / 1000;
                         const mlh = x => komma(x * kg / 24);
+                        const vit = pt.lipid > 0 ? lipidVitaminMlKg() : 0;
                         rateConv.innerText = pt.mode === 'rates'
-                            ? `= PN-Lösung ${mlh(pt.pn)} ml/h + Lipide ${String(Math.round(pt.lipid * kg / calculator.LIPID_INFUSION_HOURS * 100) / 100).replace('.', ',')} ml/h (über ${calculator.LIPID_INFUSION_HOURS} h) + Spülflüssigkeit ${mlh(pt.carrier)} ml/h + Sekundärinfusion ${mlh(pt.secondary)} ml/h`
+                            ? `= PN-Lösung ${mlh(pt.pn)} ml/h + Lipide ${vit > 0 ? 'mit VitIntra ' : ''}${String(Math.round(((pt.lipid + vit) * kg / calculator.LIPID_INFUSION_HOURS + 1e-9) * 100) / 100).replace('.', ',')} ml/h (über ${calculator.LIPID_INFUSION_HOURS} h) + Spülflüssigkeit ${mlh(pt.carrier)} ml/h + Sekundärinfusion ${mlh(pt.secondary)} ml/h`
                             : '';
                     }
                     const tot = document.getElementById('tfi-total-value');
@@ -2065,10 +2075,12 @@
                     if (lipConv) {
                         const ld = lipidDose({ weightG: r.calculationWeightG, mealsPerDay: data.mealFrequency });
                         const kgW = r.calculationWeightG / 1000;
-                        const z2 = x => String(Math.round(x * 100) / 100).replace('.', ',');
+                        const z2 = x => String(Math.round((x + 1e-9) * 100) / 100).replace('.', ',');
+                        const vit = ld.mlkg > 0 ? lipidVitaminMlKg() : 0;
+                        const vitText = vit > 0 ? ` · mit VitIntra ${z2(vit * kgW)} ml/d` : '';
                         lipConv.innerText = ld.unit === 'mlh'
-                            ? `= ${z2(ld.gkg)} g/kg/d (Laufzeit ${calculator.LIPID_INFUSION_HOURS} h)`
-                            : `= ${z2(ld.mlkg * kgW / calculator.LIPID_INFUSION_HOURS)} ml/h über ${calculator.LIPID_INFUSION_HOURS} h · ${z2(ld.gkg * kgW)} g/d`;
+                            ? `= ${z2(ld.gkg)} g/kg/d (Laufzeit ${calculator.LIPID_INFUSION_HOURS} h)${vitText}`
+                            : `= ${z2((ld.mlkg + vit) * kgW / calculator.LIPID_INFUSION_HOURS)} ml/h über ${calculator.LIPID_INFUSION_HOURS} h · ${z2(ld.gkg * kgW)} g/d${vitText}`;
                     }
                     tfiConv.innerText = `= Infusion ${komma(infKgd)} ml/kg/d (${komma(infD)} ml/d, ${komma(infD / 24)} ml/h)`
                         + ` + enteral ${komma(r.enteralVolKg)} ml/kg/d (${komma(r.enteralDaily)} ml/d)`

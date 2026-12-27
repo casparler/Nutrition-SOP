@@ -46,7 +46,8 @@ entsprechende Feld gesetzt und der Grund gewählt.
 **Schritt 5: Parenterale Ernährung.** Entweder eine Basislösung auswählen, dann werden
 Aminosäuren, Glukose und Elektrolyte automatisch skaliert, oder die Werte einzeln
 eingeben. Anschließend Lipiddosis und Lipidpräparat. Trägervolumina für Perfusoren und
-Mikronährstoffe nicht vergessen, sie gehen vom parenteralen Restvolumen ab.
+Mikronährstoffe nicht vergessen, sie gehen vom parenteralen Restvolumen ab. Läuft VitIntra in der
+Fettspritze mit, dort den Haken setzen: Die Fettrate enthält es dann.
 
 **Schritt 6: Laborwerte, sofern vorhanden.** Harnstoff und Triglyzeride schalten
 zusätzliche Hinweise frei, etwa zur Eiweißsupplementierung oder zur Lipidtoleranz.

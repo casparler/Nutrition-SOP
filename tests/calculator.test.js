@@ -4423,3 +4423,88 @@ describe('BC) Natrium aus Glycerophosphat (v3.6.33)', () => {
         expect($(w, 'input-phosphate-mmol').previousElementSibling.textContent).toMatch(/als Na-Glycerophosphat/);
     });
 });
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BD — Fettlösliche Vitamine in der Fettspritze (v3.6.34, Neonatologe 28.12.2026)
+ * Verordnungsblatt der Station (1520 g, 2 g/kg/d Fett): 15,2 ml SMOFlipid + 1,52 ml VitIntra = 16,72 ml,
+ * über 16 h 1,05 ml/h. Soluvit zählt dort nicht zur Rate und wird vernachlässigt.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BD) Vitamine in der Fettspritze (v3.6.34)', () => {
+    async function boot(values, vorab = {}) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const txt = (w, id) => String($(w, id).innerText ?? $(w, id).textContent).trim();
+    // Bildschirmfoto der Stations-Tabelle: 1520 g, Mischinfusion 100 ml/kg/d, SMOFlipid 2 g/kg/d (= 10 ml/kg/d zusätzlich)
+    const station = { 'birth-weight': 1520, 'current-weight': 1520, 'input-ssw': 31, 'input-day': 5, 'input-access': 'central',
+        'input-tfi': 115, 'input-enteral': 0, 'input-lipids': 2, 'input-glucose': 9, 'input-protein': 3 };
+    const haken = (w, id) => { const cb = $(w, id); cb.checked = true; cb.dispatchEvent(new w.Event('change')); };
+
+    it('BD1: Beispiel der Station — mit VitIntra 16,72 ml und 1,05 ml/h über 16 h; die Fettdosis bleibt 2 g/kg/d', async () => {
+        const w = await boot(station);
+        expect(w.__res.results.rates.lipid).toBe(0.95);
+        const pnOhne = w.__res.results.pnDaily;
+        haken(w, 'micro-vitalipid');
+        const r = w.__res.results;
+        expect(r.lipidSyringeDaily).toBe(16.72);
+        expect(r.rates.lipid).toBe(1.05);
+        expect(r.lipidVolDaily).toBe(15.2);
+        expect(r.lipidsPNKg).toBe(2);
+        expect(r.totalDailyFluid).toBeCloseTo(174.8, 1);
+        expect(pnOhne - r.pnDaily).toBeCloseTo(1.5, 5);          // einmal abgezogen, nicht doppelt
+        expect(txt(w, 'lipids-converted')).toBe('= 1,05 ml/h über 16 h · 3,04 g/d · mit VitIntra 1,52 ml/d');
+        expect(txt(w, 'res-lipid-rate')).toBe('1.05 ml/h über 16 h');
+        expect(w.__res.documentation).toMatch(/15\.2 ml\/d \+ VitIntra 1\.5 ml\/d, 1\.05 ml\/h über 16 h/);
+    });
+
+    it('BD2: Soluvit ändert die Fettrate nicht', async () => {
+        const w = await boot(station);
+        haken(w, 'micro-soluvit');
+        expect(w.__res.results.rates.lipid).toBe(0.95);
+        haken(w, 'micro-vitalipid');
+        expect(w.__res.results.rates.lipid).toBe(1.05);
+    });
+
+    it('BD3: Pumpenrate 1,05 ml/h mit VitIntra ergibt rund 2 g/kg/d Fett, die Rate bleibt 1,05', async () => {
+        const w = await boot({ ...station, 'input-lipids-unit': 'mlh', 'input-lipids': 1.05 });
+        haken(w, 'micro-vitalipid');
+        expect(Number(w.__in.lipids)).toBeCloseTo(2.01, 2);
+        expect(w.__res.results.rates.lipid).toBe(1.05);
+    });
+
+    it('BD4: Laufraten-Eingabe — die Vitamine zählen in der Gesamtflüssigkeit genau einmal', async () => {
+        const w = await boot({ ...station, 'input-infusion-mode': 'rates', 'input-pn-rate-unit': 'h', 'input-pn-rate': 6.3 });
+        const vorher = Number(w.__in.tfi);
+        haken(w, 'micro-vitalipid');
+        expect(Number(w.__in.tfi) - vorher).toBeCloseTo(1, 1);
+        expect(w.__res.results.rates.pn).toBe(6.3);
+        expect(txt(w, 'infusion-rates-converted')).toMatch(/Lipide mit VitIntra 1,05 ml\/h \(über 16 h\)/);
+    });
+
+    it('BD5: Ohne Fett keine Fettrate, auch wenn VitIntra angehakt ist; negative Raten brechen weiter ab', async () => {
+        const w = await boot({ ...station, 'input-lipids': 0 });
+        haken(w, 'micro-vitalipid');
+        expect(w.__res.results.rates.lipid).toBe(0);
+        expect(txt(w, 'res-lipid-rate')).toBe('–');
+        const neg = await boot({ ...station, 'input-lipids-unit': 'mlh', 'input-lipids': -1 });
+        haken(neg, 'micro-vitalipid');
+        expect($(neg, 'validation-error-banner').classList.contains('hidden')).toBe(false);
+        expect(() => calc.calculate(baseInput({ lipidVitaminMlKg: 20 }))).toThrow(/Vitaminvolumen/);
+    });
+});

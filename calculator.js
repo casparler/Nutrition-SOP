@@ -24,7 +24,7 @@ class NutritionCalculator {
         // „undefined“ in der Zubereitung, neue Eingabefelder ohne Wirkung).
         // Bei JEDER Änderung an calculator.js oder index.html hochzählen — an drei
         // Stellen: hier, `EXPECTED_CALC_VERSION` und die ?v= der Skript-Tags in index.html.
-        this.VERSION = '3.6.33';
+        this.VERSION = '3.6.34';
         this.LIMITS = {
             // TFI: Gestufte Grenzen (v3.1).
             //   hint  180 → gelber Hinweis (hohe Zufuhr, Bilanz beachten)
@@ -749,7 +749,7 @@ class NutritionCalculator {
             }
         }
         if (r.lipidsPNKg > 0) {
-            lines.push(`- Lipide i. v. ${num(r.lipidsPNKg, 1)} g/kg/d (${lipidProd}, ${num(r.lipidVolDaily, 1)} ml/d, ${num(r.rates.lipid, 2)} ml/h über ${this.LIPID_INFUSION_HOURS} h)`);
+            lines.push(`- Lipide i. v. ${num(r.lipidsPNKg, 1)} g/kg/d (${lipidProd}, ${num(r.lipidVolDaily, 1)} ml/d${r.lipidVitaminDaily > 0 ? ` + VitIntra ${num(r.lipidVitaminDaily, 1)} ml/d` : ''}, ${num(r.rates.lipid, 2)} ml/h über ${this.LIPID_INFUSION_HOURS} h)`);
         }
         // v3.6.23: Eiweiß immer ausweisen, getrennt nach Infusion und enteral (fehlte bei voll enteral ernährten Kindern)
         const eiweissEnteral = Math.max(0, Number(r.proteinTotalGPerKg) - Number(r.effectiveAS_GKg || 0));
@@ -1078,6 +1078,11 @@ class NutritionCalculator {
             min: 0, max: 50,
             maxMsg: `Mikronährstoff-Volumen ${input.microVolume} ml/d überschreitet realistisches Maximum (50).`
         });
+        // v3.6.34: Anteil des Mikronährstoff-Volumens, der in der Fettspritze läuft (fettlösliche Vitamine)
+        validate(input.lipidVitaminMlKg, 'lipidVitaminMlKg', {
+            min: 0, max: 10,
+            maxMsg: `Vitaminvolumen in der Fettspritze ${input.lipidVitaminMlKg} ml/kg/d überschreitet realistisches Maximum (10).`
+        });
         validate(input.naclMl, 'naclMl', {
             min: 0, max: 50,
             maxMsg: `NaCl-Zusatz ${input.naclMl} mmol/kg/d überschreitet realistisches Maximum (50) — Tippfehler?`
@@ -1326,6 +1331,11 @@ class NutritionCalculator {
             lipidsPNKg = D(0);
             lipidVolDaily = D(0);
         }
+        // v3.6.34: Fettspritze = Lipide + fettlösliche Vitamine (wie auf dem Verordnungsblatt der Station). Nur für die Laufrate:
+        // Das Vitaminvolumen steckt bereits in microVolume und wird bei Gesamtflüssigkeit und PN-Rest nicht noch einmal gezählt.
+        const lipidVitaminDaily = lipidVolDaily.gt(0)
+            ? weightKg.times(D(parseFloat(input.lipidVitaminMlKg) || 0)) : D(0);
+        const lipidSyringeDaily = lipidVolDaily.plus(lipidVitaminDaily);
 
         // --- Step 3: Solution Configurator ---
         // BLIND-1 Guard: When PN volume = 0, manual PN inputs must not contribute
@@ -2412,8 +2422,10 @@ class NutritionCalculator {
                     pn: pnDaily.div(24).toDecimalPlaces(1).toNumber(),
                     enteral: enteralDaily.div(24).toDecimalPlaces(1).toNumber(),
                     // Pumpenrate während der Laufzeit (16 h), zwei Nachkommastellen wegen der kleinen Mengen
-                    lipid: lipidVolDaily.div(this.LIPID_INFUSION_HOURS).toDecimalPlaces(2).toNumber()
+                    lipid: lipidSyringeDaily.div(this.LIPID_INFUSION_HOURS).toDecimalPlaces(2).toNumber()
                 },
+                lipidVitaminDaily: lipidVitaminDaily.toDecimalPlaces(2).toNumber(),
+                lipidSyringeDaily: lipidSyringeDaily.toDecimalPlaces(2).toNumber(),
                 calculationWeight: calculationWeightG.toNumber(),
                 weightVelocity: weightVelocity,
                 lengthZScore,
