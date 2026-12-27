@@ -24,7 +24,7 @@ class NutritionCalculator {
         // „undefined“ in der Zubereitung, neue Eingabefelder ohne Wirkung).
         // Bei JEDER Änderung an calculator.js oder index.html hochzählen — an drei
         // Stellen: hier, `EXPECTED_CALC_VERSION` und die ?v= der Skript-Tags in index.html.
-        this.VERSION = '3.6.30';
+        this.VERSION = '3.6.31';
         this.LIMITS = {
             // TFI: Gestufte Grenzen (v3.1).
             //   hint  180 → gelber Hinweis (hohe Zufuhr, Bilanz beachten)
@@ -123,6 +123,9 @@ class NutritionCalculator {
             // Kind oder ist ein Tippfehler; die Wachstumsrate wird nicht berechnet (REGELWERK 13.9).
             maxDailyChangePercent: 15
         };
+        // v3.6.31 (Neonatologe, 27.12.2026): Lipide laufen auf Station immer über 16 Stunden, nicht über 24.
+        // Laufrate (ml/h) = Tagesvolumen ÷ 16. Die Tagesmenge (ml/d, g/kg/d) hängt nicht von der Laufzeit ab.
+        this.LIPID_INFUSION_HOURS = 16;
         this.LIPID_TARGETS = {
             1: { min: 1.0, max: 2.0 },
             2: { min: 1.5, max: 3.0 },
@@ -743,7 +746,7 @@ class NutritionCalculator {
             }
         }
         if (r.lipidsPNKg > 0) {
-            lines.push(`- Lipide i. v. ${num(r.lipidsPNKg, 1)} g/kg/d (${lipidProd}, ${num(r.lipidVolDaily, 1)} ml/d)`);
+            lines.push(`- Lipide i. v. ${num(r.lipidsPNKg, 1)} g/kg/d (${lipidProd}, ${num(r.lipidVolDaily, 1)} ml/d, ${num(r.rates.lipid, 2)} ml/h über ${this.LIPID_INFUSION_HOURS} h)`);
         }
         // v3.6.23: Eiweiß immer ausweisen, getrennt nach Infusion und enteral (fehlte bei voll enteral ernährten Kindern)
         const eiweissEnteral = Math.max(0, Number(r.proteinTotalGPerKg) - Number(r.effectiveAS_GKg || 0));
@@ -2403,7 +2406,9 @@ class NutritionCalculator {
                 rates: {
                     total: totalDailyFluid.div(24).toDecimalPlaces(1).toNumber(),
                     pn: pnDaily.div(24).toDecimalPlaces(1).toNumber(),
-                    enteral: enteralDaily.div(24).toDecimalPlaces(1).toNumber()
+                    enteral: enteralDaily.div(24).toDecimalPlaces(1).toNumber(),
+                    // Pumpenrate während der Laufzeit (16 h), zwei Nachkommastellen wegen der kleinen Mengen
+                    lipid: lipidVolDaily.div(this.LIPID_INFUSION_HOURS).toDecimalPlaces(2).toNumber()
                 },
                 calculationWeight: calculationWeightG.toNumber(),
                 weightVelocity: weightVelocity,

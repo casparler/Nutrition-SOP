@@ -349,12 +349,12 @@
                             <div id="infusion-sum-block">
                                 <label class="block text-sm font-medium text-gray-700">Infusion gesamt <select id="input-tfi-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit Infusion gesamt"><option value="kgd" selected>ml/kg/d</option><option value="d">ml/Tag</option><option value="h">ml/h</option></select></label>
                                 <input type="number" id="input-tfi" step="any" min="0" value="" placeholder="z. B. 80" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
-                                <p class="text-[10px] text-gray-500 mt-1">Alle Infusionen zusammen (PN, Lipide, Spül- und Sekundärlösung). Die enterale Nahrung kommt dazu.</p>
+                                <p class="text-[10px] text-gray-500 mt-1">Alle Infusionen zusammen (PN, Lipide, Spül- und Sekundärlösung). Die enterale Nahrung kommt dazu. ml/h gilt hier für 24 h; da die Lipide nur 16 h laufen, bei Pumpenraten besser „Laufraten einzeln“ wählen.</p>
                             </div>
                             <div id="infusion-rates-block" class="hidden space-y-1">
                                 <label class="block text-sm font-medium text-gray-700">PN-Lösung (Laufrate) <select id="input-pn-rate-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit PN-Lösung"><option value="h" selected>ml/h</option><option value="d">ml/Tag</option><option value="kgd">ml/kg/d</option></select></label>
                                 <input type="number" id="input-pn-rate" step="any" min="0" value="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
-                                <p class="text-[10px] text-gray-500">Dazu zählen die Lipide (aus der Dosis in g/kg/d), die Spülflüssigkeit und die Sekundärinfusion mit den dort eingetragenen Raten. Die enterale Nahrung kommt ebenfalls dazu.</p>
+                                <p class="text-[10px] text-gray-500">Dazu zählen die Lipide (Tagesmenge, Laufzeit 16 h), die Spülflüssigkeit und die Sekundärinfusion mit den dort eingetragenen Raten. Die enterale Nahrung kommt ebenfalls dazu.</p>
                                 <p id="infusion-rates-converted" class="text-[10px] text-gray-500"></p>
                             </div>
                             <div id="tfi-total-box" class="mt-2 flex items-center justify-between bg-blue-50 border border-blue-200 rounded-md px-3 py-2" aria-live="polite">
@@ -643,7 +643,7 @@
                         <!-- Always visible: Lipids & Access -->
                         <div class="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">Lipide <select id="input-lipids-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit Lipide"><option value="gkg" selected>g/kg/d</option><option value="mlh">ml/h</option></select></label>
+                                <label class="block text-sm font-medium text-gray-700">Lipide <select id="input-lipids-unit" class="ml-1 border border-gray-300 rounded text-xs text-gray-600 py-0 px-1 font-normal" aria-label="Einheit Lipide"><option value="gkg" selected>g/kg/d</option><option value="mlh">ml/h (über 16 h)</option></select></label>
                                 <input type="number" id="input-lipids" step="any" min="0" value="" placeholder="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
                                 <p id="lipids-converted" class="text-[10px] text-gray-500 mt-1"></p>
                             </div>
@@ -809,7 +809,7 @@
                                 <tr class="bg-blue-50/10 text-xs">
                                     <td class="p-3 pl-6 text-blue-600">↳ Lipid-Volumen</td>
                                     <td id="res-lipid-vol" class="p-3 text-right font-bold text-blue-600">-</td>
-                                    <td class="p-3 text-right text-gray-400">ml</td>
+                                    <td id="res-lipid-rate" class="p-3 text-right text-gray-400">-</td>
                                 </tr>
                                 <tr>
                                     <td class="p-3 font-medium text-green-800">Enterales Volumen</td>
@@ -1043,9 +1043,9 @@
 
     <!-- App Logic -->
     <!-- ?v= umgeht den Browser-Cache; muss zu EXPECTED_CALC_VERSION und calculator.VERSION passen (Test W1) -->
-    <script src="products.js?v=3.6.30"></script>
-    <script src="fenton_data.js?v=3.6.30"></script>
-    <script src="calculator.js?v=3.6.30"></script>
+    <script src="products.js?v=3.6.31"></script>
+    <script src="fenton_data.js?v=3.6.31"></script>
+    <script src="calculator.js?v=3.6.31"></script>
     <script>
         function toggleAccordionSection(id) {
             const el = document.getElementById(id);
@@ -1094,7 +1094,7 @@
             const calculator = new NutritionCalculator();
             // Muss mit calculator.VERSION übereinstimmen. Sonst läuft die Oberfläche mit einem
             // veralteten Rechenkern und zeigt falsche oder leere Werte (v3.5.1).
-            const EXPECTED_CALC_VERSION = '3.6.30';
+            const EXPECTED_CALC_VERSION = '3.6.31';
             { const v = document.getElementById('app-version'); if (v) v.textContent = 'v' + (calculator.VERSION || '?'); }
 
             // Tippy tooltips
@@ -1335,7 +1335,8 @@
                 const fat = (prod && prod.fatPer100ml) || 20;
                 if (!el || el.value === '') return { unit, raw: '', gkg: 0, mlkg: 0, fat };
                 if (unit === 'mlh') {
-                    const mlkg = calculator.volumeToMlKg(el.value, 'h', ctx);
+                    // v3.6.31: Lipide laufen über 16 h, die Rate wird deshalb mit 16 (nicht 24) auf den Tag gerechnet
+                    const mlkg = calculator.volumeToMlKg(Number(el.value) * calculator.LIPID_INFUSION_HOURS, 'd', ctx);
                     const ml = mlkg === null ? 0 : mlkg;
                     return { unit, raw: el.value, gkg: Math.round(ml * fat / 100 * 1000) / 1000, mlkg: ml, fat };
                 }
@@ -2016,7 +2017,7 @@
                         const kg = r.calculationWeightG / 1000;
                         const mlh = x => komma(x * kg / 24);
                         rateConv.innerText = pt.mode === 'rates'
-                            ? `= PN-Lösung ${mlh(pt.pn)} ml/h + Lipide ${mlh(pt.lipid)} ml/h + Spülflüssigkeit ${mlh(pt.carrier)} ml/h + Sekundärinfusion ${mlh(pt.secondary)} ml/h`
+                            ? `= PN-Lösung ${mlh(pt.pn)} ml/h + Lipide ${String(Math.round(pt.lipid * kg / calculator.LIPID_INFUSION_HOURS * 100) / 100).replace('.', ',')} ml/h (über ${calculator.LIPID_INFUSION_HOURS} h) + Spülflüssigkeit ${mlh(pt.carrier)} ml/h + Sekundärinfusion ${mlh(pt.secondary)} ml/h`
                             : '';
                     }
                     const tot = document.getElementById('tfi-total-value');
@@ -2029,8 +2030,8 @@
                         const kgW = r.calculationWeightG / 1000;
                         const z2 = x => String(Math.round(x * 100) / 100).replace('.', ',');
                         lipConv.innerText = ld.unit === 'mlh'
-                            ? `= ${z2(ld.gkg)} g/kg/d`
-                            : `= ${komma(ld.mlkg * kgW / 24)} ml/h · ${z2(ld.gkg * kgW)} g/d`;
+                            ? `= ${z2(ld.gkg)} g/kg/d (Laufzeit ${calculator.LIPID_INFUSION_HOURS} h)`
+                            : `= ${z2(ld.mlkg * kgW / calculator.LIPID_INFUSION_HOURS)} ml/h über ${calculator.LIPID_INFUSION_HOURS} h · ${z2(ld.gkg * kgW)} g/d`;
                     }
                     tfiConv.innerText = `= Infusion ${komma(infKgd)} ml/kg/d (${komma(infD)} ml/d, ${komma(infD / 24)} ml/h)`
                         + ` + enteral ${komma(r.enteralVolKg)} ml/kg/d (${komma(r.enteralDaily)} ml/d)`
@@ -2065,7 +2066,8 @@
                     );
                 }
                 setText('res-lipids-g', r.lipidsPNKg);
-                setText('res-lipid-vol', r.lipidVolDaily);
+                setText('res-lipid-vol', r.lipidVolDaily, ' ml');
+                setText('res-lipid-rate', r.lipidVolDaily > 0 && r.rates ? r.rates.lipid : null, ` ml/h über ${calculator.LIPID_INFUSION_HOURS} h`);
                 setText('res-calcium-mg', r.calciumMgKg);
                 setText('res-calcium-mmol', r.calciumMmolKg);
                 setText('res-phosphate-mg', r.phosphateMgKg);
@@ -2408,7 +2410,7 @@
                         ['Glukose i. v.', document.getElementById('res-glucose-iv').innerText + ' g/kg/d', document.getElementById('res-gir').innerText],
                         ['Glukose gesamt (i. v. + enteral)', document.getElementById('res-glucose-total').innerText + ' g/kg/d', '-'],
                         ['Eiweiß gesamt (i. v. + enteral)', document.getElementById('res-protein-total-gkg').innerText + ' g/kg/d', '-'],
-                        ['Lipide i.v.', document.getElementById('res-lipids-g').innerText + ' g/kg/d', '-'],
+                        ['Lipide i. v.', document.getElementById('res-lipids-g').innerText + ' g/kg/d', document.getElementById('res-lipid-rate').innerText],
                         ['Calcium', document.getElementById('res-calcium-mg').innerText + ' mg/kg/d', '-'],
                         ['Phosphat', document.getElementById('res-phosphate-mg').innerText + ' mg/kg/d', '-'],
                         ['Energie Gesamt', document.getElementById('res-kcal-kg').innerText + ' kcal/kg/d', '-']

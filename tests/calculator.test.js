@@ -3405,7 +3405,8 @@ describe('AR) Infusion aus Laufraten (v3.6.21)', () => {
     it('AR1: PN 43,7 ml/Tag + Lipide 2 g/kg/d + enteral 12 ml/d ergeben dieselben 60 ml/d wie im Praxisfall (139,5 ml/kg/d)', async () => {
         const w = await boot(rate);
         expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit 139,5 ml\/kg\/d · 60 ml\/d · 2,5 ml\/h$/);
-        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,2 ml/h + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h. 4,3 ml ÷ 16 h = 0,27 ml/h (vorher ÷ 24 = 0,18). Die Tagesmenge bleibt.
+        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,27 ml/h (über 16 h) + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
     });
 
     it('AR2: Summe und Laufraten ergeben dasselbe, wenn die Infusion gleich ist (48 ml/d = 43,7 PN + 4,3 Lipide)', async () => {
@@ -3419,7 +3420,7 @@ describe('AR) Infusion aus Laufraten (v3.6.21)', () => {
     it('AR3: Spülflüssigkeit und Sekundärinfusion zählen mit ihren eingetragenen Raten zur Infusion', async () => {
         const w = await boot({ ...kind, 'input-lipids': 0, 'input-infusion-mode': 'rates', 'input-pn-rate-unit': 'h', 'input-pn-rate': 1,
             'input-carrier-unit': 'h', 'input-carrier': 0.5, 'input-secondary-solution': 'nacl09', 'input-secondary-rate': 0.3 });
-        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1 ml/h + Lipide 0 ml/h + Spülflüssigkeit 0,5 ml/h + Sekundärinfusion 0,3 ml/h');
+        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1 ml/h + Lipide 0 ml/h (über 16 h) + Spülflüssigkeit 0,5 ml/h + Sekundärinfusion 0,3 ml/h');
         // (1 + 0,5 + 0,3) ml/h × 24 = 43,2 ml/d Infusion + 12 ml/d enteral = 55,2 ml/d
         expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit [\d,]+ ml\/kg\/d · 55,2 ml\/d/);
     });
@@ -3505,19 +3506,21 @@ describe('AS) Lipidrate, Gesamtflüssigkeit groß, schlankere Seite (v3.6.22)', 
     const kind = { 'birth-weight': 430, 'current-weight': 430, 'input-ssw': 26, 'input-day': 2, 'input-meal-frequency': 8,
         'input-enteral-unit': 'd', 'input-enteral': 12, 'input-tfi-unit': 'h', 'input-tfi': 2.5 };
 
-    it('AS1: Lipide 0,2 ml/h bei 430 g sind 2,23 g/kg/d und rechnen dieselbe Energie wie die Dosis 2,233 g/kg/d', async () => {
+    it('AS1: Lipide 0,2 ml/h über 16 h bei 430 g sind 1,49 g/kg/d und rechnen dieselbe Energie wie die Dosis 1,488 g/kg/d', async () => {
         const rate = await boot({ ...kind, 'input-lipids-unit': 'mlh', 'input-lipids': 0.2 });
-        expect($(rate, 'lipids-converted').innerText).toBe('= 2,23 g/kg/d');
-        const dosis = await boot({ ...kind, 'input-lipids-unit': 'gkg', 'input-lipids': 2.233 });
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h. 0,2 × 16 = 3,2 ml = 0,64 g ÷ 0,43 kg = 1,488 g/kg/d (vorher 2,23).
+        expect($(rate, 'lipids-converted').innerText).toBe('= 1,49 g/kg/d (Laufzeit 16 h)');
+        const dosis = await boot({ ...kind, 'input-lipids-unit': 'gkg', 'input-lipids': 1.488 });
         expect($(rate, 'qv-kcal').textContent).toBe($(dosis, 'qv-kcal').textContent);
     });
 
-    it('AS2: Bei Eingabe in g/kg/d zeigt die Zeile darunter die Laufrate (2 g/kg/d bei 430 g = 0,2 ml/h, 0,86 g/d)', async () => {
+    it('AS2: Bei Eingabe in g/kg/d zeigt die Zeile darunter die Laufrate (2 g/kg/d bei 430 g = 0,27 ml/h über 16 h, 0,86 g/d)', async () => {
         const w = await boot({ ...kind, 'input-lipids': 2 });
-        expect($(w, 'lipids-converted').innerText).toBe('= 0,2 ml/h · 0,86 g/d');
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h.
+        expect($(w, 'lipids-converted').innerText).toBe('= 0,27 ml/h über 16 h · 0,86 g/d');
     });
 
-    it('AS3: Die Grenzen gelten für die umgerechnete Dosis (5 ml/h bei 430 g sind über 50 g/kg/d → Fehler), negative Raten brechen ab', async () => {
+    it('AS3: Die Grenzen gelten für die umgerechnete Dosis (5 ml/h bei 430 g sind 37 g/kg/d → Fehler), negative Raten brechen ab', async () => {
         const hoch = await boot({ ...kind, 'input-lipids-unit': 'mlh', 'input-lipids': 5 });
         expect($(hoch, 'validation-error-message').textContent).toMatch(/Lipid/i);
         expect($(hoch, 'qv-kcal').textContent).toBe('–');
@@ -3525,11 +3528,12 @@ describe('AS) Lipidrate, Gesamtflüssigkeit groß, schlankere Seite (v3.6.22)', 
         expect($(neg, 'qv-kcal').textContent).toBe('–');
     });
 
-    it('AS4: Bei Laufraten zählt die Lipidrate in ml/h direkt zur Infusion (PN 43,7 ml/Tag + Lipide 0,2 ml/h + enteral 12 ml/Tag = 60,5 ml/d)', async () => {
+    it('AS4: Bei Laufraten zählt die Lipidrate in ml/h direkt zur Infusion (PN 43,7 ml/Tag + Lipide 0,2 ml/h × 16 h + enteral 12 ml/Tag = 58,9 ml/d)', async () => {
         const w = await boot({ ...kind, 'input-infusion-mode': 'rates', 'input-pn-rate-unit': 'd', 'input-pn-rate': 43.7,
             'input-lipids-unit': 'mlh', 'input-lipids': 0.2 });
-        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,2 ml/h + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
-        expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit 140,7 ml\/kg\/d · 60,5 ml\/d/);
+        // v3.6.31 — Vorgabe des Neonatologen 27.12.2026: Lipide laufen über 16 h, nicht über 24 h. 43,7 + 3,2 + 12 = 58,9 ml/d ÷ 0,43 kg = 137 ml/kg/d (vorher 60,5 und 140,7).
+        expect($(w, 'infusion-rates-converted').innerText).toBe('= PN-Lösung 1,8 ml/h + Lipide 0,2 ml/h (über 16 h) + Spülflüssigkeit 0 ml/h + Sekundärinfusion 0 ml/h');
+        expect($(w, 'tfi-converted').innerText).toMatch(/Gesamtflüssigkeit 137 ml\/kg\/d · 58,9 ml\/d/);
     });
 
     it('AS5: Die Einheit der Lipide wird gemerkt, und „Nur enteral“ sperrt sie mit dem Feld', async () => {
@@ -4215,5 +4219,69 @@ describe('AZ) Glukose in g/kg/d, klare Trennung i. v. und gesamt (v3.6.30)', () 
         expect(normal.documentation).toMatch(/Glukose i\. v\. 11\.5 g\/kg\/d \(GIR 8\.0 mg\/kg\/min\)/);
         expect(normal.results.glucoseIvGKg).toBeCloseTo(11.5, 1);
         expect(() => calc.calculate(baseInput({ gir: 30 }))).toThrow(/Glukose 43\.2 g\/kg\/d \(GIR 30 mg\/kg\/min\)/);
+    });
+});
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BA — Lipide laufen über 16 Stunden (v3.6.31, Vorgabe des Neonatologen 27.12.2026)
+ * Bis v3.6.30 rechnete die App die Lipidrate auf 24 h: Die angezeigte Rate war ein Drittel zu niedrig, und eine
+ * eingetragene Pumpenrate ergab eine um 50 % zu hohe Lipiddosis.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BA) Lipide über 16 Stunden (v3.6.31)', () => {
+    async function boot(values, vorab = {}) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const txt = (w, id) => String($(w, id).innerText ?? $(w, id).textContent).trim();
+    const kind = { 'birth-weight': 1000, 'current-weight': 1000, 'input-ssw': 27, 'input-day': 6, 'input-access': 'central',
+        'input-solution': 'basis100', 'input-tfi': 115, 'input-enteral': 0 };
+
+    it('BA1: Rechenkern — 3 g/kg/d bei 1000 g sind 15 ml/d und 0,94 ml/h über 16 h; Tagesmenge, PN-Rest und Energie hängen nicht von der Laufzeit ab', () => {
+        const r = calc.calculate(baseInput({ birthWeight: 1000, currentWeight: 1000, ssw: 27, postnatalAge: 6, tfi: 115,
+            enteralVolume: 0, selectedSolution: 'basis100', lipids: 3 }));
+        expect(calc.LIPID_INFUSION_HOURS).toBe(16);
+        expect(r.results.lipidVolDaily).toBe(15);
+        expect(r.results.pnDaily).toBe(100);
+        expect(r.results.rates.lipid).toBe(0.94);              // 15 ÷ 16 = 0,9375
+        expect(r.results.rates.pn).toBe(4.2);                  // die PN-Lösung läuft weiter über 24 h
+        expect(r.documentation).toMatch(/Lipide i\. v\. 3\.0 g\/kg\/d \(SMOFlipid 20%, 15\.0 ml\/d, 0\.94 ml\/h über 16 h\)/);
+    });
+
+    it('BA2: Hin und zurück — die angezeigte Rate (0,94 ml/h) als Pumpenrate eingetragen ergibt wieder rund 3 g/kg/d', async () => {
+        const dosis = await boot({ ...kind, 'input-lipids': 3 });
+        expect(txt(dosis, 'lipids-converted')).toBe('= 0,94 ml/h über 16 h · 3 g/d');
+        const rate = await boot({ ...kind, 'input-lipids-unit': 'mlh', 'input-lipids': 0.94 });
+        expect(Number(rate.__in.lipids)).toBeCloseTo(3.008, 3);
+        expect(txt(rate, 'lipids-converted')).toBe('= 3,01 g/kg/d (Laufzeit 16 h)');
+    });
+
+    it('BA3: Die Tabelle nennt Lipid-Volumen und Laufrate; ohne Lipide steht dort „–“', async () => {
+        const w = await boot({ ...kind, 'input-lipids': 3 });
+        expect(txt(w, 'res-lipid-vol')).toBe('15 ml');
+        expect(txt(w, 'res-lipid-rate')).toBe('0.94 ml/h über 16 h');
+        const ohne = await boot({ ...kind, 'input-lipids': 0 });
+        expect(txt(ohne, 'res-lipid-rate')).toBe('–');
+    });
+
+    it('BA4: Die Auswahl am Lipidfeld nennt die Laufzeit, das Summenfeld weist bei ml/h auf die 16 h hin', async () => {
+        const w = await boot(kind);
+        expect($(w, 'input-lipids-unit').querySelector('option[value="mlh"]').textContent).toBe('ml/h (über 16 h)');
+        expect($(w, 'infusion-sum-block').textContent).toMatch(/Lipide nur 16 h laufen/);
     });
 });
