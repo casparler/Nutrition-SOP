@@ -402,8 +402,8 @@ bleiben im vollen Wortlaut erhalten; es wird nur gestaffelt, nie unterdrückt.
 | 17.27 | **Reihenfolge Tag/Gewicht:** Wird das neue Gewicht eingetippt, bevor der Lebenstag weitergestellt ist, landet es im Verlauf beim alten Tag (Wachstumsrate fehlt dann). Mit eingetragenem Geburtsdatum tritt das nicht auf | bekannt, Lösung offen |
 | 17.28 | ~~Natrium aus Natrium-Glycerophosphat~~ **erledigt 28.12.2026** (Regel 10.5b) | erledigt |
 | 17.29 | **Vitamin D 500 IE fest:** ESPGHAN 2022 nennt 400–700 IE/kg/d, höchstens 1000 IE/Tag. 500 IE liegen unter rund 715 g Gewicht darüber | offen |
-| 17.30 | ~~Laufzeit der Lipide~~ **entschieden 28.12.2026: 16 Stunden** (Regel 4.10a). Die Stations-Verordnungstabelle 09/2023 rechnet noch mit 20 h und weicht damit von der Praxis ab | erledigt |
-| 17.31 | **Vitamine in der Fettspritze:** Die Stations-Tabelle rechnet VitIntra Infant und Soluvit (je 1 ml/kg/d) in das Volumen der Fettspritze ein (Beispiel 1520 g: 15,2 + 1,52 + 1,52 = 18,2 ml). Die Lipidrate der App enthält nur die Lipide. Mitrechnen? Die Vitamin-Liste der App nennt außerdem Vitalipid mit 4 ml/kg/d | offen |
+| 17.30 | ~~Laufzeit der Lipide~~ **entschieden 28.12.2026: 16 Stunden** (Regel 4.10a). Das Verordnungsblatt der Stations-Tabelle rechnet ebenfalls mit 16 h; nur das Blatt „Eingabemaske“ nennt noch 20 h mit 4 h Pause | erledigt |
+| 17.31 | **Vitamine in der Fettspritze:** Die Stations-Tabelle ist hier uneinheitlich (Beispiel 1520 g, 15,2 ml SMOFlipid, VitIntra Infant und Soluvit je 1,52 ml). Die Eingabemaske zählt beide Vitamine zum Volumen und zur Gesamtflüssigkeit (18,2 ml). Die Laufrate auf dem Verordnungsblatt enthält nur VitIntra (16,72 ml, 1,05 ml/h), weil die Soluvit-Zelle Text ist und von der Summe übergangen wird; mit beiden wären es 1,14 ml/h. Die Lipidrate der App enthält nur die Lipide (0,95 ml/h). Zu klären: Hat Soluvit in der Spritze ein eigenes Volumen oder wird es in VitIntra gelöst? Die Vitamin-Liste der App nennt außerdem Vitalipid mit 4 ml/kg/d | offen |
 
 ---
 
@@ -469,4 +469,4 @@ Zusammenfassungen und Auszügen und sollten einmal gegen die Originale geprüft 
 | 27.12.2026 | Lipide laufen über 16 Stunden; Laufrate und Umrechnung vorher fälschlich mit 24 h (Regel 4.10a). Version 3.6.31, Tests BA1–BA4; AR1, AR3, AS1–AS4 mit Begründung angepasst |
 | 27.12.2026 | Calcium und Phosphat in mmol/kg/d statt mg/kg/d (10.5a), Grenze 3 ml je Mahlzeit für Vitamin D und Proprems bestätigt und im Text genannt (12.1). Neue offene Punkte 17.28, 17.29. Version 3.6.32, Tests BB1–BB4; Oberflächentests umgestellt, im Test-Datensatz „heavy“ waren Ca/P seit v3.6.30 versehentlich auskommentiert (behoben) |
 | 28.12.2026 | Natrium aus Natrium-Glycerophosphat zählt bei manueller Eingabe mit, 2 mmol je mmol Phosphat (10.5b). Neue offene Punkte 17.30 (Lipid-Laufzeit 16 oder 20 h) und 17.31 (Vitamine in der Fettspritze). Version 3.6.33, Tests BC1–BC4 |
-| 28.12.2026 | Lipid-Laufzeit 16 Stunden bestätigt, trotz 20 h in der Stations-Tabelle (17.30) |
+| 28.12.2026 | Lipid-Laufzeit 16 Stunden bestätigt; das Verordnungsblatt der Station rechnet ebenso, nur die Eingabemaske nennt 20 h (17.30) |
