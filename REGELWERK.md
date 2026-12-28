@@ -1,6 +1,6 @@
 # NeoNutri — Regelwerk (Manuskript)
 
-Stand: 28.12.2026, Version v3.6.34, 378 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
+Stand: 28.12.2026, Version v3.6.35, 383 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
 
 Dieses Dokument beschreibt **jede Regel, nach der der Rechner arbeitet**: Wert, Herkunft,
 Entscheidungsdatum, Stelle im Code und Absicherung durch Tests. Es dient dazu, Regeln später
@@ -331,7 +331,8 @@ Volumen- oder Nierenproblem: Eiweißzufuhr senken erwägen.
 | 14.6 | **Die Zusammenfassung nennt die Abweichungen beim Namen** (z. B. „Eiweiß unter Ziel (1,7, Ziel 2,5–3)“) und die Zahl der Meldungen. Vorher „2 Optimierungspunkte — siehe Befunde“, auch wenn die Befundliste leer war | Fehlerkorrektur 17.11.2026 | `generateClinicalAssessment` |
 | 14.7 | **Nach einem Eingabefehler sind die Ergebnisse als nicht aktuell gekennzeichnet:** ausgegraut, nicht bedienbar, mit Hinweiszeile; Quick-View zeigt „–“, der Doku-Text ist leer (Tests AT9) | Fehlerkorrektur 17.11.2026 | `markResultsStale` |
 | 14.8 | **Doku-Text:** „AS“ nennt die Aminosäuren der Infusion; „Eiweiß gesamt“ steht immer, getrennt nach Infusion und enteral; FM85 und Eiweiß-Zusatz mit Menge je Mahlzeit; Lipide i. v. nur, wenn sie laufen; Volumen ohne Glukose und Aminosäuren heißt „Infusion … ohne eingetragenen Inhalt“ (Tests AT12, AT13) | Fehlerkorrektur 17.11.2026 | `generateDocumentationString` |
-| 14.9 | Haken werden als angehakt/nicht angehakt gespeichert; die **Nahrungspause bleibt nach dem Neuladen** gesetzt (Test AT8) | Fehlerkorrektur 17.11.2026 | `index.html` (Speichern/Laden) |
+| 14.9 | Haken werden als angehakt/nicht angehakt gespeichert; die **Nahrungspause bleibt nach dem Neuladen** gesetzt (Test AT8); ebenso die Haken unter „Mikronährstoffe“ (v3.6.35, Test BE1). Ausnahme: „Nur enteral“ wird bewusst nicht gespeichert (AO6) | Fehlerkorrektur 17.11.2026 | `index.html` (Speichern/Laden) |
+| 14.9a | Lädt die Rechenbibliothek nicht (offline, Netzwerksperre), nennt der Banner das und es wird nicht gerechnet. Ausgeblendete Meldungen bleiben auch ohne externes Stylesheet ausgeblendet. Der Doku-Text enthält kein Chlorid und keine SID mehr (bei manueller Eingabe stand dort „Cl 0.0“); Tests BE3–BE5 | Fehlerkorrektur 28.12.2026 | `index.html`, `generateDocumentationString` |
 | 14.10 | **Die Karte „7-Tage-Trend“ ist entfallen** (es wird kein Verlauf über 7 Tage erhoben; die App soll überschaubar bleiben). Eine Natrium-Meldung ab fester Schwelle wird nicht eingeführt (BGA fast täglich) (Test AW2) | Entscheidung 18.11.2026 | `index.html` |
 | 14.11 | **Die Tabelle aller Werte („Alle Werte im Einzelnen“, früher „Ergebnis-Zusammenfassung“) ist zugeklappt** und wird bei Bedarf aufgeklappt; die Wahl wird je Gerät gemerkt. Das Wesentliche steht in der klinischen Beurteilung. Die Sicherheits-Anzeige in der Kopfzeile bleibt sichtbar (Test AW4) | Entscheidung 18.11.2026 | `index.html` (`btn-toggle-results`) |
 | 14.12 | **Der Energiedefizit-Index entfällt in der Oberfläche** (Kachel und Hinweis „Kumulatives Energiedefizit“): Es wird kein Verlauf über mehrere Tage erhoben. Energiewerte je Tag werden nicht mehr gespeichert und nicht an den Rechenkern gegeben; die Rechenfunktion bleibt im Kern (Regel 15.1 ruht). Der Natrium-Trend über 48 h (9.3) bleibt (Tests M4, M5, AX1) | Entscheidung 18.11.2026 | `index.html` |
@@ -473,3 +474,4 @@ Zusammenfassungen und Auszügen und sollten einmal gegen die Originale geprüft 
 | 28.12.2026 | Natrium aus Natrium-Glycerophosphat zählt bei manueller Eingabe mit, 2 mmol je mmol Phosphat (10.5b). Neue offene Punkte 17.30 (Lipid-Laufzeit 16 oder 20 h) und 17.31 (Vitamine in der Fettspritze). Version 3.6.33, Tests BC1–BC4 |
 | 28.12.2026 | Lipid-Laufzeit 16 Stunden bestätigt; das Verordnungsblatt der Station rechnet ebenso, nur die Eingabemaske nennt 20 h (17.30) |
 | 28.12.2026 | Fettlösliche Vitamine zählen zur Laufrate der Fettspritze, Soluvit wird vernachlässigt (4.10b, 17.31); neuer offener Punkt 17.32. Version 3.6.34, Tests BD1–BD5 |
+| 28.12.2026 | Prüfung der veröffentlichten Fassung: VitIntra-Haken bleibt nach dem Neuladen, „Nur enteral“ ohne Vitaminvolumen, klare Meldung bei fehlender Rechenbibliothek, Doku-Text ohne Chlorid. Version 3.6.35, Tests BE1–BE5 |

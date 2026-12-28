@@ -24,7 +24,7 @@ class NutritionCalculator {
         // „undefined“ in der Zubereitung, neue Eingabefelder ohne Wirkung).
         // Bei JEDER Änderung an calculator.js oder index.html hochzählen — an drei
         // Stellen: hier, `EXPECTED_CALC_VERSION` und die ?v= der Skript-Tags in index.html.
-        this.VERSION = '3.6.34';
+        this.VERSION = '3.6.35';
         this.LIMITS = {
             // TFI: Gestufte Grenzen (v3.1).
             //   hint  180 → gelber Hinweis (hohe Zufuhr, Bilanz beachten)
@@ -759,8 +759,9 @@ class NutritionCalculator {
         const paa = r.paaRatio > 0 ? `P:AA ${num(r.paaRatio, 2)} mmol/g` : 'P:AA –';
         lines.push(`- Energie ${num(r.kcalPerKg, 0)} kcal/kg/d (PN ${num(r.kcalParenteralKg, 0)} / Enteral ${num(r.kcalEnteralKg, 0)}) | ${caP} | ${paa}`);
 
-        if (r.effectiveNa > 0 || r.effectiveK > 0 || r.effectiveCl > 0) {
-            lines.push(`- Elektrolyte: Na ${num(r.totalNaMmolKg ?? r.effectiveNa, 1)} gesamt (PN ${num(r.effectiveNa, 1)}) | K ${num(r.effectiveK, 1)} | Cl ${num(r.effectiveCl, 1)} mmol/kg/d (SID ${num(r.sidLight, 1)})`);
+        // v3.6.35: ohne Chlorid und SID. Bei manueller Eingabe ist das Chlorid unbekannt und stand als „Cl 0.0“ in der Akte.
+        if (r.effectiveNa > 0 || r.effectiveK > 0) {
+            lines.push(`- Elektrolyte: Na ${num(r.totalNaMmolKg ?? r.effectiveNa, 1)} gesamt (PN ${num(r.effectiveNa, 1)}) | K ${num(r.effectiveK, 1)} mmol/kg/d`);
         }
 
         if (typeof r.weightVelocity === 'number') {

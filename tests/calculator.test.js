@@ -4508,3 +4508,74 @@ describe('BD) Vitamine in der Fettspritze (v3.6.34)', () => {
         expect(() => calc.calculate(baseInput({ lipidVitaminMlKg: 20 }))).toThrow(/Vitaminvolumen/);
     });
 });
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BE — Prüfung der veröffentlichten Fassung (v3.6.35, 28.12.2026)
+ * (1) Der VitIntra-Haken ging beim Neuladen verloren, die Fettrate sprang still von 1,05 auf 0,95 ml/h.
+ * (2) Ohne Rechenbibliothek stand dort „Geburtsgewicht fehlt“. (3) Doku-Text nannte bei NaCl-Zufuhr „Cl 0.0“.
+ * (4) Ohne externes Stylesheet erschienen ausgeblendete Meldungen einer früheren Eingabe.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BE) Prüfung der veröffentlichten Fassung (v3.6.35)', () => {
+    async function boot(values, vorab = {}, ohneBibliothek = false) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        if (!ohneBibliothek) w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const kind = { 'birth-weight': 1520, 'current-weight': 1520, 'input-ssw': 31, 'input-day': 5, 'input-access': 'central',
+        'input-tfi': 115, 'input-enteral': 0, 'input-lipids': 2, 'input-glucose': 9, 'input-protein': 3, 'input-sodium': 1.6 };
+    const haken = (w, id) => { const cb = $(w, id); cb.checked = true; cb.dispatchEvent(new w.Event('change')); };
+    const speicher = w => Object.fromEntries(Object.keys(w.localStorage).map(k => [k, w.localStorage.getItem(k)]));
+
+    it('BE1: Der VitIntra-Haken bleibt nach dem Neuladen gesetzt, die Fettrate bleibt 1,05 ml/h', async () => {
+        const w = await boot(kind);
+        haken(w, 'micro-vitalipid');
+        expect(w.__res.results.rates.lipid).toBe(1.05);
+        const neu = await boot(kind, speicher(w));
+        expect($(neu, 'micro-vitalipid').checked).toBe(true);
+        expect($(neu, 'micro-soluvit').checked).toBe(false);
+        expect(Number(neu.__in.microVolume)).toBe(1);
+        expect(neu.__res.results.rates.lipid).toBe(1.05);
+    });
+
+    it('BE2: „Nur enteral“ — gesetzte Vitamin-Haken zählen nicht zur Flüssigkeit', async () => {
+        const w = await boot({ ...kind, 'input-enteral': 150 });
+        haken(w, 'micro-vitalipid');
+        haken(w, 'input-enteral-only');
+        expect(Number(w.__in.microVolume)).toBe(0);
+        expect(Number(w.__in.tfi)).toBe(150);
+        expect(w.__res.results.pnDaily).toBe(0);
+    });
+
+    it('BE3: Ohne Rechenbibliothek nennt der Banner den Grund und es wird nicht gerechnet', async () => {
+        const w = await boot(kind, {}, true);
+        expect($(w, 'validation-error-banner').classList.contains('hidden')).toBe(false);
+        expect($(w, 'validation-error-message').textContent).toMatch(/Rechenbibliothek konnte nicht geladen werden/);
+        expect(w.__res).toBeUndefined();
+    });
+
+    it('BE4: Der Doku-Text nennt Natrium und Kalium, aber kein Chlorid und keine SID', async () => {
+        const w = await boot(kind);
+        expect(w.__res.documentation).toMatch(/Elektrolyte: Na 1\.6 gesamt \(PN 1\.6\) \| K 0\.0 mmol\/kg\/d/);
+        expect(w.__res.documentation).not.toMatch(/\bCl\b|SID/);
+    });
+
+    it('BE5: Ausgeblendetes bleibt auch ohne externes Stylesheet ausgeblendet', async () => {
+        const w = await boot(kind);
+        expect(w.getComputedStyle($(w, 'validation-error-banner')).display).toBe('none');
+    });
+});
