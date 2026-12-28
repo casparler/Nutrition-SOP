@@ -2007,7 +2007,9 @@ describe('Y) Strukturierte Meldungen (v3.6)', () => {
     it('Y6: Titel und Detail zerlegen den Satz, ohne Wortlaut zu verlieren', () => {
         const r = busy();
         const p = r.alerts.items.find(i => /^Protein .* unter Zielbereich/.test(i.title));
-        expect(p.title).toMatch(/^Protein 2\.34 g\/kg\/d unter Zielbereich \(3\.5–4\)$/);
+        // v3.6.36, klinische Begründung (Neonatologe 28.12.2026): Das Kind wird überwiegend parenteral ernährt. Für die Infusion
+        // gelten 2,5–3,5 g/kg/d (ESPGHAN 2018); 3,5–4,0 ist das Ziel der enteralen Ernährung. 2,34 bleibt „unter Zielbereich“.
+        expect(p.title).toMatch(/^Protein 2\.34 g\/kg\/d unter Zielbereich \(2\.5–3\.5\)$/);
         expect(p.detail).toMatch(/Steigerung prüfen/);
         r.alerts.items.forEach(i => {
             const ohneTrenner = i.text.replace(/ [—–] /, ' ');
@@ -4506,5 +4508,168 @@ describe('BD) Vitamine in der Fettspritze (v3.6.34)', () => {
         haken(neg, 'micro-vitalipid');
         expect($(neg, 'validation-error-banner').classList.contains('hidden')).toBe(false);
         expect(() => calc.calculate(baseInput({ lipidVitaminMlKg: 20 }))).toThrow(/Vitaminvolumen/);
+    });
+});
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BE — Prüfung der veröffentlichten Fassung (v3.6.35, 28.12.2026)
+ * (1) Der VitIntra-Haken ging beim Neuladen verloren, die Fettrate sprang still von 1,05 auf 0,95 ml/h.
+ * (2) Ohne Rechenbibliothek stand dort „Geburtsgewicht fehlt“. (3) Doku-Text nannte bei NaCl-Zufuhr „Cl 0.0“.
+ * (4) Ohne externes Stylesheet erschienen ausgeblendete Meldungen einer früheren Eingabe.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BE) Prüfung der veröffentlichten Fassung (v3.6.35)', () => {
+    async function boot(values, vorab = {}, ohneBibliothek = false) {
+        const { JSDOM } = await import('jsdom');
+        const fs = require('node:fs');
+        const root = new URL('../', import.meta.url).pathname;
+        const html = fs.readFileSync(root + 'index.html', 'utf8');
+        const w = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' }).window;
+        Object.entries(vorab).forEach(([k, v]) => w.localStorage.setItem(k, v));
+        if (!ohneBibliothek) w.eval(fs.readFileSync(root + 'node_modules/decimal.js/decimal.js', 'utf8'));
+        for (const f of ['products.js', 'fenton_data.js', 'calculator.js']) w.eval(fs.readFileSync(root + f, 'utf8'));
+        w.tippy = () => ({ setContent() {}, destroy() {}, show() {}, hide() {} });
+        w.HTMLElement.prototype.scrollIntoView = () => {};
+        const C = w.NutritionCalculator.prototype; const orig = C.calculate;
+        C.calculate = function (inp) { w.__in = inp; const r = orig.call(this, inp); w.__res = r; return r; };
+        [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('updateCalculations')).forEach(c => w.eval(c));
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        for (const [id, v] of Object.entries(values)) w.document.getElementById(id).value = v;
+        w.updateCalculations();
+        return w;
+    }
+    const $ = (w, id) => w.document.getElementById(id);
+    const kind = { 'birth-weight': 1520, 'current-weight': 1520, 'input-ssw': 31, 'input-day': 5, 'input-access': 'central',
+        'input-tfi': 115, 'input-enteral': 0, 'input-lipids': 2, 'input-glucose': 9, 'input-protein': 3, 'input-sodium': 1.6 };
+    const haken = (w, id) => { const cb = $(w, id); cb.checked = true; cb.dispatchEvent(new w.Event('change')); };
+    const speicher = w => Object.fromEntries(Object.keys(w.localStorage).map(k => [k, w.localStorage.getItem(k)]));
+
+    it('BE1: Der VitIntra-Haken bleibt nach dem Neuladen gesetzt, die Fettrate bleibt 1,05 ml/h', async () => {
+        const w = await boot(kind);
+        haken(w, 'micro-vitalipid');
+        expect(w.__res.results.rates.lipid).toBe(1.05);
+        const neu = await boot(kind, speicher(w));
+        expect($(neu, 'micro-vitalipid').checked).toBe(true);
+        expect($(neu, 'micro-soluvit').checked).toBe(false);
+        expect(Number(neu.__in.microVolume)).toBe(1);
+        expect(neu.__res.results.rates.lipid).toBe(1.05);
+    });
+
+    it('BE2: „Nur enteral“ — gesetzte Vitamin-Haken zählen nicht zur Flüssigkeit', async () => {
+        const w = await boot({ ...kind, 'input-enteral': 150 });
+        haken(w, 'micro-vitalipid');
+        haken(w, 'input-enteral-only');
+        expect(Number(w.__in.microVolume)).toBe(0);
+        expect(Number(w.__in.tfi)).toBe(150);
+        expect(w.__res.results.pnDaily).toBe(0);
+    });
+
+    it('BE3: Ohne Rechenbibliothek nennt der Banner den Grund und es wird nicht gerechnet', async () => {
+        const w = await boot(kind, {}, true);
+        expect($(w, 'validation-error-banner').classList.contains('hidden')).toBe(false);
+        expect($(w, 'validation-error-message').textContent).toMatch(/Rechenbibliothek konnte nicht geladen werden/);
+        expect(w.__res).toBeUndefined();
+    });
+
+    it('BE4: Der Doku-Text nennt Natrium und Kalium, aber kein Chlorid und keine SID', async () => {
+        const w = await boot(kind);
+        expect(w.__res.documentation).toMatch(/Elektrolyte: Na 1\.6 gesamt \(PN 1\.6\) \| K 0\.0 mmol\/kg\/d/);
+        expect(w.__res.documentation).not.toMatch(/\bCl\b|SID/);
+    });
+
+    it('BE5: Ausgeblendetes bleibt auch ohne externes Stylesheet ausgeblendet', async () => {
+        const w = await boot(kind);
+        expect(w.getComputedStyle($(w, 'validation-error-banner')).display).toBe('none');
+    });
+});
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BF — Zielwerte nach Ernährungsweg (v3.6.36, Entscheidung des Neonatologen 28.12.2026)
+ * Eiweiß: Tag 1 ab 1,5 | überwiegend Infusion 2,5–3,5 | überwiegend enteral unter 1800 g 3,5–4,0, bis 4,5 nicht bemängelt.
+ * Energie ab Tag 4: überwiegend Infusion 90–120 | überwiegend enteral 115–140. Lipidziel bei Reifgeborenen nicht bewertet.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BF) Zielwerte nach Ernährungsweg (v3.6.36)', () => {
+    const enteral = (o = {}) => baseInput({ birthWeight: 1100, currentWeight: 1450, ssw: 28, postnatalAge: 20, tfi: 150, enteralVolume: 150,
+        fm85Percent: 4, gir: 0, protein: 0, lipids: 0, calcium: 0, phosphate: 0, sodium: 0, potassium: 0, ...o });
+    const pn = (o = {}) => baseInput({ birthWeight: 1520, currentWeight: 1520, ssw: 31, postnatalAge: 5, tfi: 145, enteralVolume: 30, ...o });
+
+    it('BF1: 750 g an Tag 1 mit 1,8 g/kg/d Aminosäuren — Eiweiß im Ziel (ab 1,5), unter 1,5 nicht', () => {
+        const r = calc.calculate(baseInput({ birthWeight: 750, currentWeight: 750, ssw: 25, postnatalAge: 1, tfi: 86, enteralVolume: 8, protein: 1.8, lipids: 1, potassium: 0 }));
+        expect(r.targets.protein.min).toBe(1.5);
+        expect(r.comparisons.protein.status).toBe('green');
+        expect(r.documentation).not.toMatch(/Protein-Target/);
+        const zuWenig = calc.calculate(baseInput({ birthWeight: 750, currentWeight: 750, ssw: 25, postnatalAge: 1, tfi: 86, enteralVolume: 0, protein: 1, lipids: 1, potassium: 0 }));
+        expect(zuWenig.comparisons.protein.status).toBe('red');
+    });
+
+    it('BF2: Voll enteral mit 4 % FM85 — 3,8 g/kg/d sind im Ziel (3,5–4,0), 4,0–4,5 vertretbar, über 4,5 bleibt CRITICAL', () => {
+        const r = calc.calculate(enteral());
+        expect(r.results.proteinTotalGPerKg).toBeCloseTo(3.83, 1);
+        expect(r.targets.protein).toMatchObject({ min: 3.5, max: 4 });
+        expect(r.comparisons.protein.status).toBe('green');
+        const mehr = calc.calculate(enteral({ proteinAddPer100ml: 0.3 }));
+        expect(mehr.results.proteinTotalGPerKg).toBeGreaterThan(4.1);
+        expect(mehr.results.proteinTotalGPerKg).toBeLessThan(4.5);
+        expect(mehr.comparisons.protein.status).toBe('green');
+        expect(mehr.documentation).toMatch(/vertretbar \(Ziel 3\.5–4; bis 4,5\)/);
+        const zuViel = calc.calculate(enteral({ proteinAddPer100ml: 0.6 }));
+        expect(zuViel.results.proteinTotalGPerKg).toBeGreaterThan(4.5);
+        expect(zuViel.isSafe).toBe(false);
+        expect(zuViel.comparisons.protein.status).not.toBe('green');
+        expect(zuViel.warnings.some(w => /^CRITICAL: Protein gesamt/.test(w))).toBe(true);
+    });
+
+    it('BF3: Voll enteral ohne Anreicherung — Muttermilch allein liegt unter dem Eiweißziel und wird gemeldet', () => {
+        const r = calc.calculate(enteral({ fm85Percent: 0 }));
+        expect(r.warnings.some(w => /^Hinweis: Protein .* unter Zielbereich \(3\.5–4\)/.test(w))).toBe(true);
+    });
+
+    it('BF4: Überwiegend Infusion ab Tag 4 — Energie 90–120, Eiweiß 2,5–3,5; Tag 1–3 der Energie unverändert', () => {
+        const r = calc.calculate(pn());
+        expect(r.targets.energy).toEqual({ min: 90, max: 120 });
+        expect(r.targets.protein).toMatchObject({ min: 2.5, max: 3.5 });
+        expect(calc.calculate(enteral()).targets.energy).toEqual({ min: 115, max: 140 });
+        expect([1, 2, 3].map(d => calc.calculate(pn({ postnatalAge: d, potassium: 0 })).targets.energy.min)).toEqual([45, 60, 80]);
+    });
+
+    it('BF5: Obergrenze der Infusion gilt für die Aminosäuren i. v. — 3,5 plus Nahrung ist kein Befund, 3,9 i. v. schon', () => {
+        const ok = calc.calculate(pn({ protein: 3.5 }));
+        expect(ok.results.proteinTotalGPerKg).toBeGreaterThan(3.7);
+        expect(ok.comparisons.protein.status).toBe('green');
+        const hoch = calc.calculate(pn({ protein: 3.9 }));
+        expect(hoch.comparisons.protein.status).not.toBe('green');
+    });
+
+    it('BF6: Der Wechsel liegt bei der Hälfte der Gesamtflüssigkeit, die Gewichtsgrenze bei 1800 g', () => {
+        const weg = (ent, bw = 1520) => calc.calculate(pn({ birthWeight: bw, currentWeight: bw, tfi: 150, enteralVolume: ent })).targets;
+        expect(weg(74).nutritionRoute).toBe('parenteral');
+        expect(weg(75).nutritionRoute).toBe('enteral');
+        expect(weg(75, 1799).protein.min).toBe(3.5);
+        expect(weg(75, 1800).protein).toMatchObject({ min: 3, max: 3.5 });
+    });
+
+    it('BF7: Grundwerte und ELBW-Grenze in getTargets() bleiben unverändert (Invariante 2)', () => {
+        expect(calc.getTargets({ birthWeight: 1000, postnatalAge: 3, ssw: 28 }).protein.min).toBe(3.5);
+        expect(calc.getTargets({ birthWeight: 1001, postnatalAge: 3, ssw: 28 }).protein.min).toBe(3.0);
+        expect(calc.calculate(baseInput({ birthWeight: 1000, currentWeight: 1000 })).targets.tfi).toMatchObject({ min: 110, max: 130 });
+        expect(calc.calculate(enteral({ birthWeight: 1000 })).targets.enteralTarget.max).toBe(155);   // Energiedeckel 140 unverändert
+    });
+
+    it('BF8: Reifgeborenes mit reiner Glukose-Infusion — Lipide werden nicht bewertet und nicht angemahnt', () => {
+        for (const enteralVolume of [0, 50]) {
+            const r = calc.calculate(baseInput({ birthWeight: 3400, currentWeight: 3200, ssw: 39, postnatalAge: 3, tfi: 110, enteralVolume,
+                gir: 4, protein: 0, lipids: 0, calcium: 0, phosphate: 0, sodium: 0, potassium: 0 }));
+            expect(r.comparisons.lipids.status).toBe('neutral');
+            expect([...r.warnings, ...r.reminders].some(t => /Lipid/.test(t))).toBe(false);
+            expect(r.documentation).not.toMatch(/Lipide-Target/);
+            expect(r.recommendations.lipidEscalation ?? null).toBeNull();
+        }
+    });
+
+    it('BF9: Reifgeborenes mit vollständiger PN (Aminosäuren) ohne Lipide — die Warnung vor Fettsäuremangel bleibt, ebenso die Obergrenze', () => {
+        const term = o => calc.calculate(baseInput({ birthWeight: 3400, currentWeight: 3300, ssw: 39, postnatalAge: 6, tfi: 140, enteralVolume: 0, protein: 2.5, potassium: 2, ...o }));
+        expect(term({ lipids: 0 }).warnings.some(w => /^Warnung: Lipid-Anteil .* essentiellen Fettsäuren/.test(w))).toBe(true);
+        expect(term({ lipids: 4.5 }).isSafe).toBe(false);
+        const fg = calc.calculate(pn({ lipids: 0 }));                         // Frühgeborene: Erinnerung unverändert
+        expect(fg.reminders.some(t => /Lipid-Dosis/.test(t))).toBe(true);
     });
 });

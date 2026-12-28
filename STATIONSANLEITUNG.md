@@ -62,7 +62,7 @@ gedacht und kann eingeklappt bleiben.
 | Anzeige | Zielbereich | Bedeutung bei Abweichung |
 |---|---|---|
 | Sicherheitsstatus | grün | Rot bedeutet, dass mindestens ein harter Grenzwert überschritten ist. Vor dem Verlassen der Maske klären. |
-| Gesamtenergie | Tag 1: 45–60, Tag 2: 60–80, Tag 3: 80–100, ab Tag 4: 110–140 kcal/kg/d | Anhaltendes Defizit führt zu postnataler Wachstumsrestriktion. |
+| Gesamtenergie | Tag 1: 45–60, Tag 2: 60–80, Tag 3: 80–100, ab Tag 4: 90–120 (überwiegend Infusion) bzw. 115–140 kcal/kg/d (überwiegend enteral) | Anhaltendes Defizit führt zu postnataler Wachstumsrestriktion. |
 | Wachstumsrate | 15–20 g/kg/d | Unter 15 g/kg/d Fortifizierung und Energiezufuhr prüfen. Über 25 g/kg/d an Ödeme denken. |
 | Enteraler Aufbau | Kachel im enteralen Abschnitt | Zeigt aktuelles Volumen, Zielvolumen und den Korridor für den heutigen Lebenstag. |
 

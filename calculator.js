@@ -24,7 +24,7 @@ class NutritionCalculator {
         // „undefined“ in der Zubereitung, neue Eingabefelder ohne Wirkung).
         // Bei JEDER Änderung an calculator.js oder index.html hochzählen — an drei
         // Stellen: hier, `EXPECTED_CALC_VERSION` und die ?v= der Skript-Tags in index.html.
-        this.VERSION = '3.6.34';
+        this.VERSION = '3.6.36';
         this.LIMITS = {
             // TFI: Gestufte Grenzen (v3.1).
             //   hint  180 → gelber Hinweis (hohe Zufuhr, Bilanz beachten)
@@ -343,6 +343,28 @@ class NutritionCalculator {
     }
 
     /**
+     * v3.6.36: Eiweiß- und Energieziel nach Ernährungsweg (Entscheidung des Neonatologen 28.12.2026).
+     * getTargets() liefert weiter die Grundwerte je Gewichtsklasse; hier werden sie für das konkrete Kind ersetzt.
+     * „Überwiegend enteral“ = die Nahrung macht mindestens die Hälfte der Gesamtflüssigkeit aus.
+     *   Eiweiß   Tag 1: 1,5–3,5 · überwiegend Infusion: 2,5–3,5 · überwiegend enteral unter 1800 g: 3,5–4,0
+     *   Energie  ab Tag 4: überwiegend Infusion 90–120, überwiegend enteral 115–140 (Tag 1–3 unverändert)
+     * acceptMax: Wert über dem Ziel, der noch nicht bemängelt wird. Enteral bis 4,5 (ESPGHAN 2022); bei Infusion gilt
+     * die Obergrenze 3,5 für die Aminosäuren i. v., das Eiweiß der Nahrung kommt dazu (Gesamt höchstens 4,5).
+     */
+    _applyRouteTargets(targets, { day, birthWeightG, enteralMlKg, totalMlKg, enteralProteinGKg = 0 }) {
+        const route = totalMlKg > 0 && enteralMlKg / totalMlKg >= 0.5 ? 'enteral' : 'parenteral';
+        const limit = this.LIMITS.PROTEIN.max;
+        let protein = targets.protein;
+        const mitNahrung = { acceptMax: Math.min(limit, new Decimal(3.5).plus(enteralProteinGKg).toDecimalPlaces(2).toNumber()), note: 'Aminosäuren i. v. höchstens 3,5' };
+        if (day <= 1) protein = { min: 1.5, max: 3.5, ...mitNahrung };
+        else if (route === 'parenteral') protein = { min: 2.5, max: 3.5, ...mitNahrung };
+        else if (birthWeightG < 1800) protein = { min: 3.5, max: 4.0, acceptMax: limit, note: 'bis 4,5' };
+        const energy = day < 4 ? targets.energy
+            : (route === 'enteral' ? { min: 115, max: 140 } : { min: 90, max: 120 });
+        return { ...targets, protein, energy, nutritionRoute: route };
+    }
+
+    /**
      * PREDICTIVE — Energy Gap Index (v2.1, Modell B: nur Hinweis)
      * Berechnet das kumulative Kalorien-Defizit der letzten N Tage aus dem
      * history-Objekt. Schwellwert > 150 kcal/kg/d → Warning.
@@ -569,7 +591,9 @@ class NutritionCalculator {
             if (!cm || !cm.target || cm.status === 'neutral') return;
             const v = cm.value;
             const t = cm.target;
-            if (cm.status === 'green') {
+            if (cm.status === 'green' && v > t.max) {
+                push('positive', `${label} ${v} ${unit} → vertretbar (Ziel ${t.min}–${t.max}; ${t.note}).`);
+            } else if (cm.status === 'green') {
                 push('positive', `${label} ${v} ${unit} → im Ziel (${t.min}–${t.max}).`);
             } else if (v < t.min) {
                 push('warning', `${label}-Target unterschritten: ${v} ${unit} (Ziel ${t.min}–${t.max}).`);
@@ -759,8 +783,9 @@ class NutritionCalculator {
         const paa = r.paaRatio > 0 ? `P:AA ${num(r.paaRatio, 2)} mmol/g` : 'P:AA –';
         lines.push(`- Energie ${num(r.kcalPerKg, 0)} kcal/kg/d (PN ${num(r.kcalParenteralKg, 0)} / Enteral ${num(r.kcalEnteralKg, 0)}) | ${caP} | ${paa}`);
 
-        if (r.effectiveNa > 0 || r.effectiveK > 0 || r.effectiveCl > 0) {
-            lines.push(`- Elektrolyte: Na ${num(r.totalNaMmolKg ?? r.effectiveNa, 1)} gesamt (PN ${num(r.effectiveNa, 1)}) | K ${num(r.effectiveK, 1)} | Cl ${num(r.effectiveCl, 1)} mmol/kg/d (SID ${num(r.sidLight, 1)})`);
+        // v3.6.35: ohne Chlorid und SID. Bei manueller Eingabe ist das Chlorid unbekannt und stand als „Cl 0.0“ in der Akte.
+        if (r.effectiveNa > 0 || r.effectiveK > 0) {
+            lines.push(`- Elektrolyte: Na ${num(r.totalNaMmolKg ?? r.effectiveNa, 1)} gesamt (PN ${num(r.effectiveNa, 1)}) | K ${num(r.effectiveK, 1)} mmol/kg/d`);
         }
 
         if (typeof r.weightVelocity === 'number') {
@@ -1258,7 +1283,7 @@ class NutritionCalculator {
         const weightKg = calculationWeightG.div(1000);
 
         // --- Step 2: Targets ---
-        const targets = this.getTargets(input);
+        let targets = this.getTargets(input);   // Eiweiß/Energie nach Ernährungsweg folgen in Step 6 (_applyRouteTargets)
 
         // --- Step 3b: Secondary Infusion ---
         let secondaryGlucoseGKg = D(0);
@@ -1541,6 +1566,16 @@ class NutritionCalculator {
 
         // --- Step 8: Totals ---
         const proteinTotalGKg = effectiveAS.plus(enteralProteinGKg).toDecimalPlaces(2);
+        // v3.6.36: Eiweiß- und Energieziel nach Ernährungsweg (nicht bei Reifgeborenen, dort wird nicht bewertet)
+        if (!reifgeboren) {
+            targets = this._applyRouteTargets(targets, {
+                day: postnatalAge,
+                birthWeightG: birthWeightG.toNumber(),
+                enteralMlKg: enteralVolKg.toNumber(),
+                totalMlKg: tfiEffective.toNumber(),
+                enteralProteinGKg: enteralProteinGKg.toNumber()
+            });
+        }
 
         // Total glucose intake: PN glucose + enteral carbs (approximated as glucose equivalent)
         const totalGlucoseIntakeGKg = totalGlucoseGKg.plus(enteralCarbsGKg).toDecimalPlaces(2);
@@ -1780,7 +1815,7 @@ class NutritionCalculator {
             reminders.push('💡 FM85 aktiv bei < 100 ml/kg/d – Verträglichkeit engmaschig kontrollieren');
         }
         // BLIND-4: Only show lipid reminder when PN is actually running
-        if (n.lipidsPNKg < dayLipidTarget.min && hasPNVolume) {
+        if (!reifgeboren && n.lipidsPNKg < dayLipidTarget.min && hasPNVolume) {
             reminders.push(`💡 Lipid-Dosis (${n.lipidsPNKg} g/kg) unter Tagesziel (${dayLipidTarget.min}–${dayLipidTarget.max} g/kg/d) – Steigerung prüfen`);
         }
         if (triglycerides !== null && triglycerides > 200 && triglycerides <= 250) {
@@ -2069,7 +2104,8 @@ class NutritionCalculator {
         // sobald relevant enteral gefüttert wird, gibt es keine Anteilsregel (Milch liefert selbst etwa die Hälfte als Fett).
         // Bezugsgröße ist die gesamte Nicht-Eiweiß-Energie (parenteral + enteral).
         if (n.npcTotal > 0 && hasPNVolume && n.enteralVolKg < 25) {
-            if (n.npcLipidPercentTotal < 25) {
+            // v3.6.36: Reifgeborene mit reiner Glukose-Infusion (keine Aminosäuren) sind nicht „vollständig parenteral ernährt“
+            if (n.npcLipidPercentTotal < 25 && !(reifgeboren && Number(n.effectiveAS) === 0)) {
                 warnings.push(`Warnung: Lipid-Anteil an NPC gesamt (parenteral + enteral) nur ${n.npcLipidPercentTotal}% (Ziel 25–50% bei vollständiger PN) – Risiko für Mangel an essentiellen Fettsäuren, Lipide steigern.`);
             } else if (n.npcLipidPercentTotal > 50) {
                 warnings.push(`Warnung: Lipid-Anteil an NPC gesamt (parenteral + enteral) ${n.npcLipidPercentTotal}% > 50% (Ziel 25–50% bei vollständiger PN) – Glucose-Anteil erhöhen.`);
@@ -2229,8 +2265,9 @@ class NutritionCalculator {
             const range = D(target.max).minus(target.min);
             const tolerance = range.gt(0) ? range.times('0.1') : mid.times('0.1');
             const v = D(val);
-            if (v.gte(target.min) && v.lte(target.max)) return 'green';
-            if (v.gte(D(target.min).minus(tolerance)) && v.lte(D(target.max).plus(tolerance))) return 'yellow';
+            const obergrenze = D(target.acceptMax !== undefined ? target.acceptMax : target.max);   // v3.6.36
+            if (v.gte(target.min) && v.lte(obergrenze)) return 'green';
+            if (v.gte(D(target.min).minus(tolerance)) && v.lte(obergrenze.plus(tolerance))) return 'yellow';
             return 'red';
         };
 
@@ -2241,8 +2278,9 @@ class NutritionCalculator {
                 : { value: n.proteinTotalGKg, target: targets.protein, status: checkStatus(n.proteinTotalGKg, targets.protein) },
             // v3.6.23: Das Lipidziel gilt für Lipide über die Vene. Läuft keine Infusion (kein PN-Volumen, keine Lipide),
             // wird es nicht bewertet (vorher: „Lipide-Target unterschritten: 0 g/kg/d“ bei voll enteral ernährten Kindern).
-            lipids: (!hasPNVolume && n.lipidsPNKg === 0)
-                ? { value: 0, target: targets.lipidTarget, status: 'neutral', notApplicable: true }
+            // v3.6.36: Bei Reifgeborenen wird das Lipidziel wie Eiweiß und Energie nicht bewertet (CRITICAL-Grenze bleibt).
+            lipids: (reifgeboren || (!hasPNVolume && n.lipidsPNKg === 0))
+                ? { value: n.lipidsPNKg, target: targets.lipidTarget, status: 'neutral', notApplicable: true }
                 : { value: n.lipidsPNKg, target: targets.lipidTarget, status: checkStatus(n.lipidsPNKg, targets.lipidTarget) },
             energy: reifgeboren
                 ? { value: n.kcalPerKg, target: targets.energy, status: 'neutral', notApplicable: true }
@@ -2283,7 +2321,7 @@ class NutritionCalculator {
 
         // --- Step 15: Recommendations ---
         let lipidEscalation = null;
-        if (n.lipidsPNKg < dayLipidTarget.min && hasPNVolume) {
+        if (!reifgeboren && n.lipidsPNKg < dayLipidTarget.min && hasPNVolume) {
             lipidEscalation = `Steigerung auf ${dayLipidTarget.min}–${dayLipidTarget.max} g/kg/d empfohlen (Tag ${lipidDayKey})`;
         }
 

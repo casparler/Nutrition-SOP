@@ -71,9 +71,9 @@ Zusammenfassungen. Sie müssen im Volltext abgeglichen werden.
 | Regel | Wert | zu prüfen in |
 |---|---|---|
 | 4 (> 1500 g) | TFI-Spannen „entsprechen ESPGHAN" | ESPGHAN-PN-Flüssigkeit |
-| 5.1 | Energie ab Tag 4: 115–140 (Obergrenze 140 seit 01.11.2026) | ESPGHAN-EN-2022 |
+| 5.1 | Energie ab Tag 4: überwiegend enteral 115–140, überwiegend Infusion 90–120 (seit 28.12.2026) | ESPGHAN-EN-2022; ESPGHAN-PN-Energie |
 | 6.1, 6.2 | Eiweiß 3,5–4,0, Obergrenze 4,5 g/kg/d (< 1800 g) | ESPGHAN-EN-2022 |
-| 6 (parenteral) | 2,5–3,5 g/kg/d ab Tag 2 | ESPGHAN-PN-Aminosäuren |
+| 6.1 (parenteral) | ab 1,5 g/kg/d an Tag 1, 2,5–3,5 ab Tag 2 | ESPGHAN-PN-Aminosäuren |
 | 7.1–7.3 | Lipid-Ziele, Obergrenze 4 g/kg/d, Triglyzerid-Schwellen 200/250 mg/dl | ESPGHAN-PN-Lipide (17.14: Schwellen sind nicht belegt) |
 | 7.4, 10.5 | Lipid-Anteil an NPC 25–50 % | ESPGHAN-PN-Lipide |
 | 8.1, 8.2 | GIR 3–12 mg/kg/min | ESPGHAN-PN-Kohlenhydrate |
