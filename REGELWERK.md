@@ -1,6 +1,6 @@
 # NeoNutri — Regelwerk (Manuskript)
 
-Stand: 28.12.2026, Version v3.6.35, 383 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
+Stand: 28.12.2026, Version v3.6.36, 392 Tests. Quellen: [QUELLEN.md](./QUELLEN.md).
 
 Dieses Dokument beschreibt **jede Regel, nach der der Rechner arbeitet**: Wert, Herkunft,
 Entscheidungsdatum, Stelle im Code und Absicherung durch Tests. Es dient dazu, Regeln später
@@ -102,7 +102,7 @@ Zielspannen in ml/kg/d (`TFI_TARGETS`). ELBW und VLBW liegen **bewusst 10 ml unt
 
 | ID | Regel | Status | Code | Test |
 |---|---|---|---|---|
-| 5.1 | Ziel kcal/kg/d: Tag 1 **45–60**, Tag 2 **60–80**, Tag 3 **80–100**, ab Tag 4 **110–140** (bis v3.6.16: 110–135; Entscheidung 01.11.2026, ESPGHAN 2022: 115–140) | Haus | `getTargets` | O2, AN1–AN6 |
+| 5.1 | Ziel kcal/kg/d: Tag 1 **45–60**, Tag 2 **60–80**, Tag 3 **80–100**. Ab Tag 4 nach Ernährungsweg: überwiegend Infusion **90–120** (ESPGHAN 2018), überwiegend enteral **115–140** (ESPGHAN 2022). „Überwiegend enteral“ heißt: Die Nahrung macht mindestens die Hälfte der Gesamtflüssigkeit aus. Bis v3.6.35 galt ab Tag 4 einheitlich 110–140. Der Energiedeckel des enteralen Zielvolumens (140) ist unverändert | Entscheidung 28.12.2026 | `_applyRouteTargets` | BF4, BF6, O2 |
 | 5.1a | **Bei Reifgeborenen (ab 37+0 SSW) wird das Energieziel nicht bewertet:** keine Meldung „unter/über Zielbereich“, keine Zeile in den nächsten Schritten, Ampel neutral, kein Energiedefizit im Verlauf. Der Wert wird weiter berechnet und angezeigt | Entscheidung 17.11.2026 | `calculate` (`reifgeboren`) | AU1, AU2 |
 | 5.2 | Ab Tag 4: unter Ziel → Hinweis; über Ziel → Hinweis „Überernährung prüfen“ | Haus | `calculate` Step 12 | – |
 | 5.3 | Brennwerte: Glukose 4, Protein 4, Lipide 9 (Standard) bzw. 10 kcal/g (SMOFlipid) | Technisch | `CALORIES` | – |
@@ -112,11 +112,11 @@ Zielspannen in ml/kg/d (`TFI_TARGETS`). ELBW und VLBW liegen **bewusst 10 ml unt
 
 | ID | Regel | Status | Code | Test |
 |---|---|---|---|---|
-| 6.1 | Ziel g/kg/d: ELBW ≤ 1000 g **3,5–4,0**; ≤ 1500 g **3,0–3,5**; ≥ 37 SSW und > 1500 g **2,5–3,0**; sonst 3,0–3,5 | Haus (Leitlinie ELBW) | `getTargets` | C1, C2, Q7 |
+| 6.1 | Ziel g/kg/d nach Ernährungsweg (Grenze wie 5.1): **Tag 1: 1,5–3,5**; überwiegend Infusion **2,5–3,5**; überwiegend enteral unter 1800 g Geburtsgewicht **3,5–4,0**, bis 4,5 wird nicht bemängelt; überwiegend enteral ab 1800 g **3,0–3,5**. Bei Infusion gilt die Obergrenze 3,5 für die Aminosäuren i. v., das Eiweiß der Nahrung kommt dazu. `getTargets()` behält die Grundwerte je Gewichtsklasse (≤ 1000 g 3,5–4,0; ≤ 1500 g und sonst 3,0–3,5; Reifgeborene 2,5–3,0) | Entscheidung 28.12.2026, ESPGHAN 2018/2022 | `_applyRouteTargets`, `getTargets` | BF1–BF7, C1, C2, Q7 |
 | 6.1a | **Bei Reifgeborenen (ab 37+0 SSW) wird das Eiweißziel nicht bewertet** (wie 5.1a). Die Obergrenze 4,5 g/kg/d bleibt CRITICAL | Entscheidung 17.11.2026 | `calculate` (`reifgeboren`) | AU1, AU2 |
 | 6.2 | Obergrenze gesamt (PN + enteral) **4,5 g/kg/d** → CRITICAL, `isSafe = false` | Haus + Leitlinie | `LIMITS.PROTEIN` | – |
 | 6.3 | Ab Tag 4: unter Zielminimum → Hinweis | Haus | `calculate` | – |
-| 6.4 | Ampel (grün/gelb/rot) vergleicht an **jedem** Lebenstag gegen das Ziel, auch an Tag 1–3 | Haus, **Offen** (17.5) | `comparisons` | – |
+| 6.4 | Ampel (grün/gelb/rot) vergleicht an **jedem** Lebenstag gegen das Ziel, auch an Tag 1–3 (an Tag 1 seit v3.6.36 ab 1,5 g/kg/d) | Haus, **Offen** (17.5) | `comparisons` | – |
 | 6.5 | Überschreitung durch Anreicherung: Hinweis nennt noch mögliche Zielkonzentration und FM85-Stufe | Entscheidung 01.10.2026 | `calculate` Step 12 | Q22, Q23, S8 |
 
 *Leitlinie (ESPGHAN 2022, < 1800 g):* mindestens 3,5–4,0 g/kg/d, bis 4,5 nur bei langsamem Wachstum,
@@ -135,6 +135,7 @@ darüber nur in Studien (ESPGHAN 2018).
 | 7.5 | Lipid unter Tagesziel bei laufender PN → Erinnerung | Haus | `calculate` | – |
 | 7.6 | Lipidvolumen größer als PN-Volumen → CRITICAL | Technisch | `calculate` | – |
 | 7.7 | **Das Lipidziel (7.1) gilt für Lipide über die Vene und wird nur bei laufender Infusion bewertet.** Ohne PN-Volumen und ohne Lipide i. v. ist die Ampel neutral, es gibt keine Aussage „Lipide-Target unterschritten“ und der Status wird dadurch nicht „Aufmerksamkeit“. Bei laufender PN wie bisher | Fehlerkorrektur 17.11.2026 (aus der kritischen Prüfung; passt zu 7.5) | `calculate` (comparisons), `generateClinicalAssessment` | AT13, AT14 |
+| 7.8 | **Bei Reifgeborenen (ab 37+0 SSW) wird das Lipidziel nicht bewertet** (wie 5.1a, 6.1a): Ampel neutral, keine Erinnerung zur Steigerung. Die Warnung zum Lipid-Anteil unter 25 % (Fettsäuremangel) kommt bei Reifgeborenen nur, wenn auch Aminosäuren laufen; eine reine Glukose-Infusion löst sie nicht aus. Die Obergrenze 4,0 g/kg/d bleibt CRITICAL | Entscheidung 28.12.2026 | `calculate` (`reifgeboren`) | BF8, BF9 |
 
 ## 8. Glukose und Osmolarität
 
@@ -379,7 +380,7 @@ bleiben im vollen Wortlaut erhalten; es wird nur gestaffelt, nie unterdrückt.
 | 17.2 | **Osteopenie-Hinweise (10.5)**: Calcium und Phosphat steuern Sie über den Urin am Dienstag. Sollen die Zufuhr-Hinweise entfallen? | offen |
 | 17.3 | **Rechengewicht (3.1)**: Tag-10-Sprung. Immer aktuelles Gewicht, oder Geburtsgewicht bis es wieder erreicht ist? | offen |
 | 17.4 | **Harnstoff (11.16)**: Haus-Grenze > 8 mmol/l, ESPGHAN 2022 nennt > 5,7 mmol/l als Anlass, die Proteinzufuhr zu senken | offen |
-| 17.5 | **Protein-Ziel und Aufbau (6.4)**: Soll die Protein-Ampel erst gelten, wenn enteral aufgebaut wird? Die Regel „Protein erst beim enteralen Aufbau“ ist in den Projektdokumenten nicht auffindbar | Passage aus dem Protokoll nötig |
+| 17.5 | **Protein-Ziel und Aufbau (6.4)** (Tag 1 entschärft durch 6.1, Entscheidung 28.12.2026): Soll die Protein-Ampel erst gelten, wenn enteral aufgebaut wird? Die Regel „Protein erst beim enteralen Aufbau“ ist in den Projektdokumenten nicht auffindbar | Passage aus dem Protokoll nötig |
 | 17.6 | **Kalium-Schwere (9.5, 9.6)**: aktuell Warnung. Soll es CRITICAL sein? Soll enterales Kalium mitgerechnet werden? | offen |
 | 17.7 | **Geschlecht (13.6)** für Perzentile und SGA | zurückgestellt |
 | 17.8 | **Protein-Obergrenze 4,5 g/kg/d für Reife** (6.2): in ESPGHAN 2022 nicht geregelt (nur < 1800 g). Bleibt als Sicherheitsgrenze; das Ziel wird bei Reifen nicht mehr bewertet (6.1a) | Quelle fehlt |
@@ -475,3 +476,4 @@ Zusammenfassungen und Auszügen und sollten einmal gegen die Originale geprüft 
 | 28.12.2026 | Lipid-Laufzeit 16 Stunden bestätigt; das Verordnungsblatt der Station rechnet ebenso, nur die Eingabemaske nennt 20 h (17.30) |
 | 28.12.2026 | Fettlösliche Vitamine zählen zur Laufrate der Fettspritze, Soluvit wird vernachlässigt (4.10b, 17.31); neuer offener Punkt 17.32. Version 3.6.34, Tests BD1–BD5 |
 | 28.12.2026 | Prüfung der veröffentlichten Fassung: VitIntra-Haken bleibt nach dem Neuladen, „Nur enteral“ ohne Vitaminvolumen, klare Meldung bei fehlender Rechenbibliothek, Doku-Text ohne Chlorid. Version 3.6.35, Tests BE1–BE5 |
+| 28.12.2026 | **Zielwerte nach Ernährungsweg:** Eiweiß (6.1) und Energie (5.1) getrennt für überwiegend Infusion und überwiegend enteral, Eiweiß an Tag 1 ab 1,5 g/kg/d, Lipidziel bei Reifgeborenen nicht bewertet (7.8). Version 3.6.36, Tests BF1–BF9; Y6 mit Begründung angepasst |

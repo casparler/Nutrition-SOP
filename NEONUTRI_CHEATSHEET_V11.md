@@ -9,8 +9,8 @@
 
 | Parameter | ELBW (<1000g) | VLBW (1000–1500g) | Term |
 |-----------|---------------|-------------------|------|
-| **Protein** (g/kg/d) | 3.5 – 4.0 | 3.0 – 3.5 | 2.5 – 3.0 |
-| **Energie*** (kcal/kg/d) | 110 – 135 | 110 – 130 | 100 – 120 |
+| **Protein*** (g/kg/d) | siehe * | siehe * | – |
+| **Energie*** (kcal/kg/d) | siehe * | siehe * | – |
 | **Lipide** (g/kg/d) | 3.0 – 4.0** | 2.5 – 3.5** | 2.0 – 3.0 |
 | **GIR** (mg/kg/min) | 6 – 10 | 5 – 9 | 4 – 8 |
 | **TFI** (ml/kg/d) | 120 – 140*** | 120 – 160 | 140 – 160 |
@@ -18,7 +18,7 @@
 | **P** (mg/kg/d) | 60 – 90 | 50 – 80 | 40 – 70 |
 | **Ca:P Ratio** (molar) | 1.5 – 1.7:1 | 1.5 – 1.7:1 | 1.5 – 2.0:1 |
 
-\* **Energie ab Tag 4+** (Wachstumsphase): Tag 1: 45–60 | Tag 2: 60–80 | Tag 3: 80–100 kcal/kg  
+\* **Seit v3.6.36:** ab Tag 4 90–120 kcal/kg/d, solange überwiegend infundiert wird, sonst 115–140; Eiweiß Tag 1 ab 1,5, überwiegend Infusion 2,5–3,5, überwiegend enteral unter 1800 g 3,5–4,0 g/kg/d (bis 4,5 vertretbar). Reifgeborene ohne Bewertung. Energie Tag 1: 45–60 | Tag 2: 60–80 | Tag 3: 80–100 kcal/kg  
 \*\* **Lipide tagesabhängig:** Tag 1: 1–2 | Tag 2: 2–3 | Tag 3+: 3–4 g/kg  
 \*\*\* **Bei invasiver Beatmung:** MAX 140 ml/kg/d (BPD/PDA-Prävention)
 

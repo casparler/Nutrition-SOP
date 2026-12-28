@@ -2007,7 +2007,9 @@ describe('Y) Strukturierte Meldungen (v3.6)', () => {
     it('Y6: Titel und Detail zerlegen den Satz, ohne Wortlaut zu verlieren', () => {
         const r = busy();
         const p = r.alerts.items.find(i => /^Protein .* unter Zielbereich/.test(i.title));
-        expect(p.title).toMatch(/^Protein 2\.34 g\/kg\/d unter Zielbereich \(3\.5–4\)$/);
+        // v3.6.36, klinische Begründung (Neonatologe 28.12.2026): Das Kind wird überwiegend parenteral ernährt. Für die Infusion
+        // gelten 2,5–3,5 g/kg/d (ESPGHAN 2018); 3,5–4,0 ist das Ziel der enteralen Ernährung. 2,34 bleibt „unter Zielbereich“.
+        expect(p.title).toMatch(/^Protein 2\.34 g\/kg\/d unter Zielbereich \(2\.5–3\.5\)$/);
         expect(p.detail).toMatch(/Steigerung prüfen/);
         r.alerts.items.forEach(i => {
             const ohneTrenner = i.text.replace(/ [—–] /, ' ');
@@ -4577,5 +4579,97 @@ describe('BE) Prüfung der veröffentlichten Fassung (v3.6.35)', () => {
     it('BE5: Ausgeblendetes bleibt auch ohne externes Stylesheet ausgeblendet', async () => {
         const w = await boot(kind);
         expect(w.getComputedStyle($(w, 'validation-error-banner')).display).toBe('none');
+    });
+});
+
+/* ────────────────────────────────────────────────────────────────
+ * SECTION BF — Zielwerte nach Ernährungsweg (v3.6.36, Entscheidung des Neonatologen 28.12.2026)
+ * Eiweiß: Tag 1 ab 1,5 | überwiegend Infusion 2,5–3,5 | überwiegend enteral unter 1800 g 3,5–4,0, bis 4,5 nicht bemängelt.
+ * Energie ab Tag 4: überwiegend Infusion 90–120 | überwiegend enteral 115–140. Lipidziel bei Reifgeborenen nicht bewertet.
+ * ────────────────────────────────────────────────────────────────*/
+describe('BF) Zielwerte nach Ernährungsweg (v3.6.36)', () => {
+    const enteral = (o = {}) => baseInput({ birthWeight: 1100, currentWeight: 1450, ssw: 28, postnatalAge: 20, tfi: 150, enteralVolume: 150,
+        fm85Percent: 4, gir: 0, protein: 0, lipids: 0, calcium: 0, phosphate: 0, sodium: 0, potassium: 0, ...o });
+    const pn = (o = {}) => baseInput({ birthWeight: 1520, currentWeight: 1520, ssw: 31, postnatalAge: 5, tfi: 145, enteralVolume: 30, ...o });
+
+    it('BF1: 750 g an Tag 1 mit 1,8 g/kg/d Aminosäuren — Eiweiß im Ziel (ab 1,5), unter 1,5 nicht', () => {
+        const r = calc.calculate(baseInput({ birthWeight: 750, currentWeight: 750, ssw: 25, postnatalAge: 1, tfi: 86, enteralVolume: 8, protein: 1.8, lipids: 1, potassium: 0 }));
+        expect(r.targets.protein.min).toBe(1.5);
+        expect(r.comparisons.protein.status).toBe('green');
+        expect(r.documentation).not.toMatch(/Protein-Target/);
+        const zuWenig = calc.calculate(baseInput({ birthWeight: 750, currentWeight: 750, ssw: 25, postnatalAge: 1, tfi: 86, enteralVolume: 0, protein: 1, lipids: 1, potassium: 0 }));
+        expect(zuWenig.comparisons.protein.status).toBe('red');
+    });
+
+    it('BF2: Voll enteral mit 4 % FM85 — 3,8 g/kg/d sind im Ziel (3,5–4,0), 4,0–4,5 vertretbar, über 4,5 bleibt CRITICAL', () => {
+        const r = calc.calculate(enteral());
+        expect(r.results.proteinTotalGPerKg).toBeCloseTo(3.83, 1);
+        expect(r.targets.protein).toMatchObject({ min: 3.5, max: 4 });
+        expect(r.comparisons.protein.status).toBe('green');
+        const mehr = calc.calculate(enteral({ proteinAddPer100ml: 0.3 }));
+        expect(mehr.results.proteinTotalGPerKg).toBeGreaterThan(4.1);
+        expect(mehr.results.proteinTotalGPerKg).toBeLessThan(4.5);
+        expect(mehr.comparisons.protein.status).toBe('green');
+        expect(mehr.documentation).toMatch(/vertretbar \(Ziel 3\.5–4; bis 4,5\)/);
+        const zuViel = calc.calculate(enteral({ proteinAddPer100ml: 0.6 }));
+        expect(zuViel.results.proteinTotalGPerKg).toBeGreaterThan(4.5);
+        expect(zuViel.isSafe).toBe(false);
+        expect(zuViel.comparisons.protein.status).not.toBe('green');
+        expect(zuViel.warnings.some(w => /^CRITICAL: Protein gesamt/.test(w))).toBe(true);
+    });
+
+    it('BF3: Voll enteral ohne Anreicherung — Muttermilch allein liegt unter dem Eiweißziel und wird gemeldet', () => {
+        const r = calc.calculate(enteral({ fm85Percent: 0 }));
+        expect(r.warnings.some(w => /^Hinweis: Protein .* unter Zielbereich \(3\.5–4\)/.test(w))).toBe(true);
+    });
+
+    it('BF4: Überwiegend Infusion ab Tag 4 — Energie 90–120, Eiweiß 2,5–3,5; Tag 1–3 der Energie unverändert', () => {
+        const r = calc.calculate(pn());
+        expect(r.targets.energy).toEqual({ min: 90, max: 120 });
+        expect(r.targets.protein).toMatchObject({ min: 2.5, max: 3.5 });
+        expect(calc.calculate(enteral()).targets.energy).toEqual({ min: 115, max: 140 });
+        expect([1, 2, 3].map(d => calc.calculate(pn({ postnatalAge: d, potassium: 0 })).targets.energy.min)).toEqual([45, 60, 80]);
+    });
+
+    it('BF5: Obergrenze der Infusion gilt für die Aminosäuren i. v. — 3,5 plus Nahrung ist kein Befund, 3,9 i. v. schon', () => {
+        const ok = calc.calculate(pn({ protein: 3.5 }));
+        expect(ok.results.proteinTotalGPerKg).toBeGreaterThan(3.7);
+        expect(ok.comparisons.protein.status).toBe('green');
+        const hoch = calc.calculate(pn({ protein: 3.9 }));
+        expect(hoch.comparisons.protein.status).not.toBe('green');
+    });
+
+    it('BF6: Der Wechsel liegt bei der Hälfte der Gesamtflüssigkeit, die Gewichtsgrenze bei 1800 g', () => {
+        const weg = (ent, bw = 1520) => calc.calculate(pn({ birthWeight: bw, currentWeight: bw, tfi: 150, enteralVolume: ent })).targets;
+        expect(weg(74).nutritionRoute).toBe('parenteral');
+        expect(weg(75).nutritionRoute).toBe('enteral');
+        expect(weg(75, 1799).protein.min).toBe(3.5);
+        expect(weg(75, 1800).protein).toMatchObject({ min: 3, max: 3.5 });
+    });
+
+    it('BF7: Grundwerte und ELBW-Grenze in getTargets() bleiben unverändert (Invariante 2)', () => {
+        expect(calc.getTargets({ birthWeight: 1000, postnatalAge: 3, ssw: 28 }).protein.min).toBe(3.5);
+        expect(calc.getTargets({ birthWeight: 1001, postnatalAge: 3, ssw: 28 }).protein.min).toBe(3.0);
+        expect(calc.calculate(baseInput({ birthWeight: 1000, currentWeight: 1000 })).targets.tfi).toMatchObject({ min: 110, max: 130 });
+        expect(calc.calculate(enteral({ birthWeight: 1000 })).targets.enteralTarget.max).toBe(155);   // Energiedeckel 140 unverändert
+    });
+
+    it('BF8: Reifgeborenes mit reiner Glukose-Infusion — Lipide werden nicht bewertet und nicht angemahnt', () => {
+        for (const enteralVolume of [0, 50]) {
+            const r = calc.calculate(baseInput({ birthWeight: 3400, currentWeight: 3200, ssw: 39, postnatalAge: 3, tfi: 110, enteralVolume,
+                gir: 4, protein: 0, lipids: 0, calcium: 0, phosphate: 0, sodium: 0, potassium: 0 }));
+            expect(r.comparisons.lipids.status).toBe('neutral');
+            expect([...r.warnings, ...r.reminders].some(t => /Lipid/.test(t))).toBe(false);
+            expect(r.documentation).not.toMatch(/Lipide-Target/);
+            expect(r.recommendations.lipidEscalation ?? null).toBeNull();
+        }
+    });
+
+    it('BF9: Reifgeborenes mit vollständiger PN (Aminosäuren) ohne Lipide — die Warnung vor Fettsäuremangel bleibt, ebenso die Obergrenze', () => {
+        const term = o => calc.calculate(baseInput({ birthWeight: 3400, currentWeight: 3300, ssw: 39, postnatalAge: 6, tfi: 140, enteralVolume: 0, protein: 2.5, potassium: 2, ...o }));
+        expect(term({ lipids: 0 }).warnings.some(w => /^Warnung: Lipid-Anteil .* essentiellen Fettsäuren/.test(w))).toBe(true);
+        expect(term({ lipids: 4.5 }).isSafe).toBe(false);
+        const fg = calc.calculate(pn({ lipids: 0 }));                         // Frühgeborene: Erinnerung unverändert
+        expect(fg.reminders.some(t => /Lipid-Dosis/.test(t))).toBe(true);
     });
 });
