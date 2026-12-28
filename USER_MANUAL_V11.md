@@ -71,7 +71,7 @@ Die **Quick View** zeigt auf einen Blick den Ernährungs- und Sicherheitsstatus:
 
 1. **🍼 Enterale Ernährung:** FM85-Prozent, Mahlzeiten-Frequenz, Inhaltsstoffe (Protein, Fett, Carbs enteral).
 2. **💉 Spülflüssigkeit / Perfusor-Träger:** Antibiotika-Trägervolumen, das vom PN-Volumen abgezogen wird.
-3. **💊 Mikronährstoffe:** Soluvit, Vitalipid, Peditrace-Volumen (subtrahiert von PN).
+3. **💊 Mikronährstoffe:** Soluvit, VitIntra, Peditrace-Volumen (subtrahiert von PN).
 4. **⚡ Elektrolyte & Mineralien:** NaCl/KCl-Zusätze, Hidden Sodium Buffer (für "versteckte" Na-Last aus Medikamenten).
 5. **💎 Calcium & Phosphat (Details):** Umrechnung mg/kg ↔ mmol/kg, Ca:P-Ratio, Löslichkeitscheck.
 
@@ -103,9 +103,9 @@ PN-Restvolumen (Netto) = TFI
 | **Enteral** | 20 ml/kg/d | = 20 ml Sondenkost |
 | **Spülflüssigkeit** | 5 ml/kg/d | = 5 ml Perfusor-Träger (z.B. Ampicillin) |
 | **Sekundärinfusion** | 0 ml/kg/d | = 0 ml |
-| **Mikronährstoffe** | 6 ml/kg/d | = 6 ml (Soluvit 1ml + Vitalipid 4ml + Peditrace 1ml) |
-| **Lipide** | 50 ml | = 2 g/kg ÷ 0.2 g/ml = 10 ml (SMOFlipid 20%) |
-| → **PN-Restvolumen** | **89 ml** | 120 − 20 − 5 − 0 − 6 − 10 = **89 ml Trägerlösung** |
+| **Mikronährstoffe** | 3 ml/kg/d | = 3 ml (Soluvit 1 ml + VitIntra 1 ml + Peditrace 1 ml) |
+| **Lipide** | 10 ml | = 2 g/kg ÷ 0.2 g/ml = 10 ml (SMOFlipid 20%) |
+| → **PN-Restvolumen** | **82 ml** | 120 − 20 − 5 − 0 − 3 − 10 = **82 ml Trägerlösung** |
 
 **Was passiert mit dem PN-Restvolumen?**  
 → Dieses Volumen wird mit der **Basislösung** (z.B. Basislösung FG) infundiert. Die Nährstoffe (AS, Glukose, Na, K, Ca, P) werden proportional zur Laufrate dosiert.
@@ -534,7 +534,7 @@ gilt das separate Dokument.
 │   ↓ minus Enteral (Sondenkost)                                     │
 │   ↓ minus Spülflüssigkeit (Perfusor-Träger)                        │
 │   ↓ minus Sekundärinfusion (z.B. Glucose 5%)                       │
-│   ↓ minus Mikronährstoffe (Soluvit, Vitalipid, Peditrace)          │
+│   ↓ minus Mikronährstoffe (Soluvit, VitIntra, Peditrace)          │
 │   = PN-Volumen BRUTTO                                               │
 │   ↓ minus Lipid-Volumen                                             │
 │   = PN-NETTO (Trägerlösung für AS, Glukose, Elektrolyte)           │

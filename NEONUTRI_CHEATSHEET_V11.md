@@ -123,10 +123,10 @@ TFI (Gesamt) = 120 ml/kg
     ↓ − Enteral = 20 ml/kg
     ↓ − Spülflüssigkeit (Perfusor) = 5 ml/kg
     ↓ − Sekundärinfusion (z.B. Glucose 5%) = 0 ml/kg
-    ↓ − Mikronährstoffe (Soluvit + Vitalipid + Peditrace) = 6 ml/kg
-    = PN-Volumen BRUTTO = 89 ml/kg
+    ↓ − Mikronährstoffe (Soluvit + VitIntra + Peditrace) = 3 ml/kg
+    = PN-Volumen BRUTTO = 92 ml/kg
     ↓ − Lipid-Volumen = 10 ml
-    = PN-NETTO = 79 ml → Für Basislösung (AS, Gluc, Elektrolyte)
+    = PN-NETTO = 82 ml → Für Basislösung (AS, Gluc, Elektrolyte)
 ```
 
 **MERKE:** Spülflüssigkeit wird VOM TFI abgezogen (nicht zusätzlich)!
@@ -255,7 +255,7 @@ Stations-Verordnungstabelle 09/2023 korrigiert (vorher 30–53 % zu niedrig, sie
 
 - 🍼 **Enterale Details:** FM85-%, Mahlzeiten, Inhaltsstoffe
 - 💉 **Spülflüssigkeit:** Perfusor-Trägervolumen
-- 💊 **Mikronährstoffe:** Soluvit, Vitalipid, Peditrace
+- 💊 **Mikronährstoffe:** Soluvit, VitIntra, Peditrace
 - ⚡ **Elektrolyte:** NaCl/KCl-Zusätze, Hidden Sodium
 - 💎 **Ca/P Details:** mmol-Umrechnung, Löslichkeitscheck
 

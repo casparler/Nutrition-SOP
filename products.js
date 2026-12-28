@@ -232,9 +232,12 @@ const NeoProducts = {
         },
         {
             id: 'vitalipid',
-            name: 'Vitalipid N Infant (fettlösliche Vitamine)',
-            mlPerKgPerDay: 4.0,
-            contents: 'Vitamin A 230 µg, Vitamin D₂ 10 µg (400 IE), Vitamin E 0.64 mg, Vitamin K₁ 20 µg'
+            // v3.6.34: Menge nach dem Beispiel im Stationsplan (1 ml/kg/d, vorher 4). Läuft in der Fettspritze mit
+            // und zählt deshalb zur Laufrate der Lipide; Soluvit nicht (Entscheidung des Neonatologen 28.12.2026).
+            name: 'VitIntra Infant (fettlösliche Vitamine)',
+            mlPerKgPerDay: 1.0,
+            inLipidSyringe: true,
+            contents: 'Vitamine A, D, E und K. Läuft in der Fettspritze mit und erhöht deren Laufrate.'
         },
         {
             id: 'peditrace',
